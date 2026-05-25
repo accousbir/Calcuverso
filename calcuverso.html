@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcuVerso — El Lenguaje del Cambio</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+:root {
+  --bg:#08081a; --bg2:#10102a; --bg3:#181835;
+  --purple:#7c3aed; --purple-light:#a78bfa;
+  --cyan:#06b6d4; --cyan-light:#67e8f9;
+  --amber:#f59e0b; --green:#10b981;
+  --pink:#ec4899; --red:#ef4444;
+  --text:#e2e8f0; --text-dim:#94a3b8;
+  --card:#1e1e40; --border:#2d2d60;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+
+/* ── SPLASH ── */
+#splash{
+  position:fixed;inset:0;z-index:1000;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,#0f0f2e 0%,#08081a 100%);
+  transition:opacity .8s,visibility .8s;
+}
+#splash.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+#particles-bg{position:absolute;inset:0;overflow:hidden;}
+.particle{
+  position:absolute;user-select:none;white-space:nowrap;
+  animation:float linear infinite;
+}
+@keyframes float{
+  0%{transform:translateY(110vh) rotate(0deg);opacity:0;}
+  10%{opacity:1;} 90%{opacity:.6;}
+  100%{transform:translateY(-10vh) rotate(360deg);opacity:0;}
+}
+.splash-logo{
+  font-size:clamp(2.5rem,8vw,6rem);font-weight:900;letter-spacing:-2px;
+  background:linear-gradient(135deg,var(--purple-light),var(--cyan),var(--amber));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:pulse-glow 2s ease-in-out infinite alternate;position:relative;z-index:1;
+}
+@keyframes pulse-glow{
+  from{filter:drop-shadow(0 0 20px rgba(124,58,237,.5));}
+  to{filter:drop-shadow(0 0 50px rgba(6,182,212,.8));}
+}
+.splash-sub{margin-top:1rem;font-size:clamp(.9rem,2.5vw,1.3rem);color:var(--text-dim);
+  letter-spacing:3px;text-transform:uppercase;position:relative;z-index:1;}
+.splash-tagline{margin-top:2rem;font-size:clamp(1rem,2.5vw,1.3rem);color:var(--cyan-light);
+  text-align:center;max-width:500px;position:relative;z-index:1;line-height:1.7;}
+#btn-start{
+  margin-top:3rem;padding:1rem 3rem;font-size:1.2rem;font-weight:700;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  color:#fff;border:none;border-radius:50px;cursor:pointer;
+  position:relative;z-index:1;transition:transform .2s,box-shadow .2s;letter-spacing:1px;
+}
+#btn-start:hover{transform:scale(1.06);box-shadow:0 0 40px rgba(124,58,237,.6);}
+
+/* ── APP SHELL ── */
+#app{display:none;height:100%;flex-direction:column;}
+#app.visible{display:flex;}
+
+header{
+  flex-shrink:0;
+  background:rgba(8,8,26,.95);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:.7rem 1.2rem;
+  display:flex;align-items:center;gap:1rem;flex-wrap:wrap;
+  z-index:100;
+}
+.logo-small{font-weight:900;font-size:1.4rem;
+  background:linear-gradient(135deg,var(--purple-light),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  white-space:nowrap;flex-shrink:0;}
+nav{display:flex;gap:.3rem;flex-wrap:wrap;}
+.tab-btn{
+  padding:.45rem 1rem;background:transparent;border:1px solid var(--border);
+  color:var(--text-dim);border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;
+  transition:all .2s;white-space:nowrap;
+}
+.tab-btn:hover{border-color:var(--purple);color:var(--purple-light);}
+.tab-btn.active{background:var(--purple);border-color:var(--purple);color:#fff;}
+#score-display{
+  margin-left:auto;background:var(--bg3);border:1px solid var(--amber);
+  border-radius:20px;padding:.3rem .9rem;font-size:.85rem;color:var(--amber);
+  font-weight:700;white-space:nowrap;flex-shrink:0;
+}
+
+/* ── TABS ── */
+.tab-content{display:none;flex:1;overflow:hidden;}
+.tab-content.active{display:flex;flex-direction:column;}
+
+/* ══════════════════════════════════════════
+   EXPLORER LAYOUT
+══════════════════════════════════════════ */
+.explorer-shell{
+  display:grid;
+  grid-template-columns:340px 1fr;
+  height:100%;
+  overflow:hidden;
+}
+@media(max-width:860px){
+  .explorer-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr;}
+  .fn-sidebar{max-height:200px;border-right:none;border-bottom:1px solid var(--border);}
+}
+
+/* ── SIDEBAR ── */
+.fn-sidebar{
+  display:flex;flex-direction:column;
+  border-right:1px solid var(--border);
+  overflow:hidden;
+  background:var(--bg2);
+}
+.sidebar-header{
+  flex-shrink:0;padding:1rem 1rem .6rem;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-header h3{font-size:1rem;font-weight:800;margin-bottom:.2rem;}
+.sidebar-header p{font-size:.78rem;color:var(--text-dim);}
+.sidebar-tip{
+  font-size:.72rem;margin-top:.4rem;
+  color:var(--cyan);background:rgba(6,182,212,.1);
+  border-radius:6px;padding:.3rem .6rem;display:inline-block;
+}
+.fn-list{flex:1;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:.7rem;}
+
+/* ── FUNCTION CARD ── */
+.fn-card{
+  background:var(--card);
+  border:2px solid var(--border);
+  border-radius:14px;padding:.9rem 1rem;
+  cursor:pointer;transition:all .2s;position:relative;
+  overflow:hidden;
+}
+.fn-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:5px;
+  background:var(--fn-color,var(--purple));border-radius:4px 0 0 4px;
+}
+.fn-card:hover{border-color:var(--fn-color,var(--purple));transform:translateX(3px);}
+.fn-card.active-fn{
+  border-color:var(--fn-color,var(--purple));
+  background:color-mix(in srgb, var(--fn-color) 12%, var(--card));
+  box-shadow:0 0 16px color-mix(in srgb, var(--fn-color) 30%, transparent);
+}
+.fn-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;margin-bottom:.4rem;}
+.fn-card-name{font-weight:800;font-size:1rem;line-height:1.3;}
+.fn-badge{
+  flex-shrink:0;width:22px;height:22px;border-radius:50%;
+  border:2px solid var(--fn-color,var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;font-weight:900;color:var(--fn-color,var(--purple));
+  background:transparent;transition:all .2s;
+}
+.fn-card.active-fn .fn-badge{
+  background:var(--fn-color,var(--purple));color:#fff;
+}
+.fn-card-expr{
+  font-family:'Courier New',monospace;font-size:1.1rem;
+  color:var(--fn-color,var(--purple));font-weight:700;
+  margin-bottom:.4rem;word-break:break-all;
+}
+.fn-card-der{
+  font-family:'Courier New',monospace;font-size:.8rem;
+  color:var(--cyan);margin-bottom:.4rem;word-break:break-all;
+}
+.fn-card-story{font-size:.78rem;color:var(--text-dim);line-height:1.5;margin-bottom:.4rem;}
+.fn-card-world{
+  font-size:.72rem;color:var(--text-dim);
+  background:var(--bg3);border-radius:6px;padding:.3rem .5rem;
+  display:flex;align-items:flex-start;gap:.3rem;
+}
+
+/* ── MAIN GRAPH AREA ── */
+.graph-area{
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* Graph container + overlay controls */
+.graph-wrap{
+  flex:1;position:relative;overflow:hidden;background:#0b0b1f;
+  cursor:crosshair;
+  min-height:0;
+}
+canvas#graph{
+  display:block;width:100%;height:100%;
+}
+
+/* Zoom/pan controls overlay */
+.graph-overlay-controls{
+  position:absolute;top:10px;right:10px;
+  display:flex;flex-direction:column;gap:.3rem;z-index:10;
+}
+.ovr-btn{
+  width:36px;height:36px;border-radius:8px;
+  background:rgba(8,8,26,.85);border:1px solid var(--border);
+  color:var(--text);font-size:1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;backdrop-filter:blur(4px);
+}
+.ovr-btn:hover{background:var(--purple);border-color:var(--purple);}
+.ovr-sep{height:6px;}
+
+/* Coordinates readout */
+.coord-readout{
+  position:absolute;bottom:10px;left:12px;
+  background:rgba(8,8,26,.8);border:1px solid var(--border);
+  border-radius:8px;padding:.3rem .6rem;
+  font-family:'Courier New',monospace;font-size:.75rem;color:var(--text-dim);
+  backdrop-filter:blur(4px);pointer-events:none;
+}
+
+/* Active functions legend */
+.graph-legend{
+  position:absolute;top:10px;left:10px;
+  display:flex;flex-direction:column;gap:.3rem;z-index:10;
+  max-width:200px;
+}
+.legend-item-graph{
+  display:flex;align-items:center;gap:.5rem;
+  background:rgba(8,8,26,.85);border:1px solid var(--border);
+  border-radius:8px;padding:.3rem .6rem;
+  font-size:.75rem;font-weight:600;
+  backdrop-filter:blur(4px);
+}
+.legend-dot-graph{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* ── BOTTOM PANEL ── */
+.bottom-panel{
+  flex-shrink:0;
+  border-top:1px solid var(--border);
+  background:var(--bg2);
+}
+.bottom-tabs{
+  display:flex;border-bottom:1px solid var(--border);
+  overflow-x:auto;
+}
+.btm-tab{
+  padding:.5rem 1rem;font-size:.78rem;font-weight:600;
+  color:var(--text-dim);cursor:pointer;
+  border-bottom:2px solid transparent;white-space:nowrap;
+  transition:all .15s;
+}
+.btm-tab.active{color:var(--text);border-bottom-color:var(--purple);}
+.btm-panels{padding:.8rem 1rem;overflow-y:auto;max-height:180px;}
+.btm-panel{display:none;}
+.btm-panel.active{display:block;}
+
+/* Toggles row */
+.toggles-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;}
+.toggle-btn{
+  padding:.35rem .85rem;border-radius:20px;font-size:.78rem;font-weight:600;
+  cursor:pointer;border:2px solid;transition:all .2s;
+}
+.toggle-btn.off{background:transparent;opacity:.5;}
+.toggle-btn.on{opacity:1;}
+.tb-fn {border-color:var(--purple-light);color:var(--purple-light);}
+.tb-fn.on{background:rgba(124,58,237,.25);}
+.tb-der{border-color:var(--cyan);color:var(--cyan);}
+.tb-der.on{background:rgba(6,182,212,.2);}
+.tb-int{border-color:var(--amber);color:var(--amber);}
+.tb-int.on{background:rgba(245,158,11,.2);}
+.tb-tan{border-color:var(--pink);color:var(--pink);}
+.tb-tan.on{background:rgba(236,72,153,.2);}
+.tb-rie{border-color:#84cc16;color:#84cc16;}
+.tb-rie.on{background:rgba(132,204,22,.2);}
+
+/* Slider row */
+.x-slider-row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.6rem;}
+.x-slider-row label{font-size:.8rem;color:var(--text-dim);white-space:nowrap;}
+input[type=range]{flex:1;min-width:80px;accent-color:var(--purple);}
+.x-val{font-size:.9rem;font-weight:700;color:var(--purple-light);min-width:44px;}
+
+/* Riemann row */
+.riemann-row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.6rem;}
+.riemann-row label{font-size:.8rem;color:var(--text-dim);}
+#n-value{font-weight:700;color:var(--amber);}
+#btn-animate{
+  padding:.3rem .9rem;border-radius:16px;
+  background:var(--amber);border:none;color:#000;
+  font-size:.78rem;font-weight:700;cursor:pointer;
+}
+
+/* Info row */
+.info-row{display:flex;gap:.6rem;flex-wrap:wrap;}
+.info-card{
+  flex:1;min-width:120px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;padding:.6rem .8rem;
+}
+.info-card-label{font-size:.68rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;}
+.info-card-value{font-size:1rem;font-weight:700;margin-top:.2rem;font-family:'Courier New',monospace;}
+.info-card-sub{font-size:.68rem;color:var(--text-dim);margin-top:.2rem;}
+
+/* Multi-info table */
+.multi-info-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+.multi-info-table th{
+  text-align:left;padding:.3rem .5rem;
+  color:var(--text-dim);font-size:.7rem;font-weight:600;text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+.multi-info-table td{padding:.35rem .5rem;font-family:'Courier New',monospace;}
+.multi-info-table tr:hover td{background:rgba(255,255,255,.03);}
+
+/* ═══════════ NON-EXPLORER TABS ═══════════ */
+.scrollable-tab{flex:1;overflow-y:auto;padding:1.5rem;}
+
+/* Anatomy */
+.anatomy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-top:1.2rem;}
+.anatomy-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.4rem;}
+.anatomy-title{font-size:1.1rem;font-weight:800;margin-bottom:1rem;}
+.anatomy-expr{
+  font-size:1.5rem;font-family:'Courier New',monospace;font-weight:700;
+  display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:1rem;
+}
+.part{
+  display:inline-block;padding:2px 6px;border-radius:6px;
+  cursor:pointer;transition:all .2s;position:relative;
+}
+.part:hover{transform:translateY(-4px);filter:brightness(1.4);}
+.tooltip{
+  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:.5rem .8rem;font-size:.75rem;color:var(--text);font-family:'Segoe UI',sans-serif;
+  white-space:nowrap;pointer-events:none;z-index:99;box-shadow:0 4px 20px rgba(0,0,0,.5);
+  display:none;
+}
+.part:hover .tooltip{display:block;}
+.parts-legend{display:flex;flex-direction:column;gap:.5rem;}
+.legend-item-anat{
+  display:flex;align-items:flex-start;gap:.6rem;
+  background:var(--bg3);border-radius:8px;padding:.55rem .75rem;
+  font-size:.82rem;border-left:3px solid;
+}
+.legend-dot2{width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+
+/* Rules */
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem;}
+.rule-card{
+  background:var(--card);border:1px solid var(--border);border-radius:13px;
+  padding:1.1rem 1.3rem;transition:border-color .2s;
+}
+.rule-card:hover{border-color:var(--purple);}
+.rule-name{font-size:.95rem;font-weight:800;color:var(--purple-light);margin-bottom:.4rem;}
+.rule-formula{
+  font-family:'Courier New',monospace;font-size:1rem;font-weight:700;
+  background:var(--bg3);border-radius:7px;padding:.45rem .75rem;
+  margin-bottom:.5rem;color:var(--cyan);
+}
+.rule-example{font-size:.82rem;color:var(--text-dim);line-height:1.6;}
+.rule-example strong{color:var(--amber);}
+
+/* Challenge */
+.challenge-wrap{flex:1;overflow-y:auto;padding:1.5rem;max-width:680px;margin:0 auto;width:100%;}
+.progress-bar-wrap{background:var(--bg3);border-radius:20px;height:8px;margin:.8rem 0;overflow:hidden;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));border-radius:20px;transition:width .5s;}
+.question-card{background:var(--card);border:2px solid var(--border);border-radius:18px;padding:1.8rem;}
+.question-text{font-size:1.15rem;font-weight:700;margin:1rem 0 1.2rem;line-height:1.6;}
+.question-visual{
+  background:var(--bg3);border-radius:10px;padding:.7rem 1rem;
+  font-family:'Courier New',monospace;font-size:1.25rem;color:var(--cyan);
+  font-weight:700;text-align:center;margin-bottom:1.3rem;
+}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.option-btn{
+  padding:.85rem 1rem;border-radius:11px;border:2px solid var(--border);
+  background:var(--bg3);color:var(--text);cursor:pointer;
+  font-size:.9rem;font-weight:600;font-family:'Courier New',monospace;
+  transition:all .2s;text-align:center;
+}
+.option-btn:hover:not(:disabled){
+  border-color:var(--purple);background:rgba(124,58,237,.2);transform:scale(1.02);
+}
+.option-btn.correct{border-color:var(--green)!important;background:rgba(16,185,129,.22)!important;color:var(--green);}
+.option-btn.wrong{border-color:var(--red)!important;background:rgba(239,68,68,.18)!important;color:var(--red);}
+.feedback-msg{margin-top:.9rem;padding:.75rem .9rem;border-radius:9px;font-weight:600;display:none;font-size:.87rem;line-height:1.5;}
+.feedback-msg.show{display:block;}
+.feedback-msg.ok{background:rgba(16,185,129,.18);color:var(--green);border:1px solid var(--green);}
+.feedback-msg.err{background:rgba(239,68,68,.14);color:var(--red);border:1px solid var(--red);}
+#btn-next{
+  margin-top:1.3rem;width:100%;padding:.85rem;border-radius:11px;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  color:#fff;border:none;font-size:1rem;font-weight:700;
+  cursor:pointer;display:none;transition:transform .2s;
+}
+#btn-next:hover{transform:scale(1.02);}
+.result-screen{text-align:center;padding:2rem;display:none;}
+.result-screen.show{display:block;}
+.result-emoji{font-size:4.5rem;margin-bottom:1rem;animation:bounce 1s infinite alternate;}
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-14px);}}
+.result-score{font-size:2.8rem;font-weight:900;color:var(--amber);}
+.result-msg{font-size:1.1rem;color:var(--text-dim);margin:.5rem 0 1.8rem;}
+#btn-restart{
+  padding:.85rem 2.2rem;border-radius:50px;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  color:#fff;border:none;font-size:1rem;font-weight:700;cursor:pointer;
+}
+
+/* Section header */
+.section-header h2{
+  font-size:1.5rem;font-weight:800;
+  background:linear-gradient(135deg,var(--purple-light),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.section-header p{color:var(--text-dim);margin-top:.3rem;font-size:.9rem;}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ═══════ NUEVAS FUNCIONES ═══════ */
+
+/* Cursor tooltip flotante en el gráfico */
+.cursor-tooltip{
+  position:absolute;pointer-events:none;z-index:20;
+  background:rgba(8,8,26,.95);border:1.5px solid var(--purple);
+  border-radius:10px;padding:.5rem .75rem;
+  font-family:'Courier New',monospace;font-size:.78rem;
+  box-shadow:0 4px 20px rgba(0,0,0,.6);
+  backdrop-filter:blur(4px);display:none;
+  min-width:130px;
+  transform:translate(12px,-50%);
+  transition:border-color .15s;
+}
+.cursor-tooltip.show{display:block;}
+.cursor-tooltip-name{
+  font-weight:800;font-size:.78rem;margin-bottom:.25rem;
+  font-family:'Segoe UI',sans-serif;
+}
+.cursor-tooltip-xy{color:var(--text);}
+.cursor-tooltip-xy span{color:var(--cyan);}
+.pinned-point{
+  position:absolute;pointer-events:none;z-index:15;
+  width:10px;height:10px;border-radius:50%;
+  border:2.5px solid #fff;transform:translate(-50%,-50%);
+  box-shadow:0 0 10px rgba(255,255,255,.6);
+}
+
+/* Input de ecuaciones del usuario */
+.user-eq-section{
+  flex-shrink:0;border-top:1px solid var(--border);
+  padding:.8rem;background:var(--bg3);
+}
+.user-eq-section h4{
+  font-size:.85rem;margin-bottom:.5rem;
+  color:var(--amber);display:flex;align-items:center;gap:.4rem;
+}
+.eq-input-row{display:flex;gap:.4rem;margin-bottom:.4rem;}
+.eq-input-prefix{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:6px 0 0 6px;padding:.4rem .5rem;
+  font-family:'Courier New',monospace;font-size:.85rem;
+  color:var(--purple-light);font-weight:700;
+  display:flex;align-items:center;border-right:none;
+}
+.eq-input{
+  flex:1;background:var(--bg);border:1px solid var(--border);
+  border-radius:0 6px 6px 0;padding:.4rem .6rem;
+  color:var(--text);font-family:'Courier New',monospace;font-size:.85rem;
+  outline:none;
+}
+.eq-input:focus{border-color:var(--purple);}
+.eq-mode-toggle{
+  display:flex;gap:.3rem;margin-bottom:.4rem;
+}
+.eq-mode-btn{
+  flex:1;padding:.3rem .5rem;font-size:.7rem;
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:5px;color:var(--text-dim);cursor:pointer;
+  font-weight:600;
+}
+.eq-mode-btn.active{background:var(--purple);color:#fff;border-color:var(--purple);}
+.eq-add-btn{
+  width:100%;padding:.45rem;border-radius:6px;
+  background:linear-gradient(135deg,var(--amber),var(--pink));
+  color:#fff;border:none;font-size:.82rem;font-weight:700;
+  cursor:pointer;
+}
+.eq-add-btn:hover{filter:brightness(1.15);}
+.eq-syntax-help{
+  font-size:.65rem;color:var(--text-dim);margin-top:.4rem;
+  line-height:1.5;
+}
+.eq-syntax-help code{
+  background:var(--bg);padding:1px 4px;border-radius:3px;
+  color:var(--cyan);font-size:.7rem;
+}
+.user-eq-list{display:flex;flex-direction:column;gap:.3rem;margin-top:.5rem;}
+.user-eq-item{
+  display:flex;align-items:center;gap:.4rem;
+  background:var(--bg);border:1px solid var(--border);
+  border-left:4px solid;border-radius:5px;padding:.35rem .55rem;
+  font-family:'Courier New',monospace;font-size:.75rem;
+}
+.user-eq-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-eq-item button{
+  background:transparent;border:none;color:var(--red);
+  cursor:pointer;font-size:.85rem;padding:0 .2rem;
+}
+.user-eq-error{
+  color:var(--red);font-size:.7rem;margin-top:.3rem;
+  background:rgba(239,68,68,.1);padding:.3rem .5rem;border-radius:4px;
+  display:none;
+}
+.user-eq-error.show{display:block;}
+
+/* ═══════ APRENDE (Curso) ═══════ */
+.course-layout{
+  display:grid;grid-template-columns:240px 1fr;
+  height:100%;overflow:hidden;
+}
+@media(max-width:860px){.course-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr;}}
+.course-toc{
+  background:var(--bg2);border-right:1px solid var(--border);
+  overflow-y:auto;padding:1rem;
+}
+.course-toc h3{
+  font-size:.85rem;color:var(--text-dim);text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:.7rem;
+}
+.toc-item{
+  padding:.6rem .8rem;border-radius:8px;
+  cursor:pointer;font-size:.85rem;font-weight:600;
+  margin-bottom:.3rem;color:var(--text-dim);
+  transition:all .15s;border-left:3px solid transparent;
+}
+.toc-item:hover{background:var(--bg3);color:var(--text);}
+.toc-item.active{
+  background:rgba(124,58,237,.15);color:var(--purple-light);
+  border-left-color:var(--purple);
+}
+.toc-num{
+  display:inline-block;width:22px;color:var(--amber);
+  font-weight:800;
+}
+.course-content{
+  overflow-y:auto;padding:1.5rem 2rem;
+}
+.lesson{display:none;}
+.lesson.active{display:block;}
+.lesson h1{
+  font-size:1.8rem;font-weight:800;margin-bottom:.4rem;
+  background:linear-gradient(135deg,var(--purple-light),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.lesson-subtitle{color:var(--text-dim);font-size:.95rem;margin-bottom:1.5rem;}
+.lesson-block{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1.2rem;
+  border-left:4px solid var(--purple);
+}
+.lesson-block.intuition{border-left-color:var(--cyan);}
+.lesson-block.formal{border-left-color:var(--amber);}
+.lesson-block.example{border-left-color:var(--green);}
+.lesson-block.application{border-left-color:var(--pink);}
+.lesson-block h3{
+  font-size:1.05rem;font-weight:800;margin-bottom:.7rem;
+  display:flex;align-items:center;gap:.5rem;
+}
+.lesson-block.intuition h3{color:var(--cyan);}
+.lesson-block.formal h3{color:var(--amber);}
+.lesson-block.example h3{color:var(--green);}
+.lesson-block.application h3{color:var(--pink);}
+.lesson-block p{font-size:.92rem;line-height:1.7;color:var(--text);margin-bottom:.6rem;}
+.lesson-block p:last-child{margin-bottom:0;}
+.lesson-block .math-display{
+  background:var(--bg3);border-radius:8px;padding:.8rem 1rem;
+  text-align:center;margin:.8rem 0;font-size:1.1rem;
+  overflow-x:auto;
+}
+.example-step{
+  background:var(--bg3);border-radius:8px;padding:.7rem .9rem;
+  margin-top:.6rem;border-left:3px solid var(--green);
+}
+.example-step-label{
+  font-size:.7rem;color:var(--green);font-weight:800;
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;
+}
+.example-step .math-display{margin:.3rem 0;}
+.lesson-nav{
+  display:flex;justify-content:space-between;
+  margin-top:2rem;gap:1rem;
+}
+.lesson-nav button{
+  flex:1;padding:.8rem;border-radius:10px;
+  background:var(--bg3);border:1px solid var(--border);
+  color:var(--text);cursor:pointer;font-weight:600;font-size:.85rem;
+  transition:all .15s;
+}
+.lesson-nav button:hover:not(:disabled){border-color:var(--purple);color:var(--purple-light);}
+.lesson-nav button:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ═══════ RESOLVER ═══════ */
+.solver-layout{
+  display:grid;grid-template-columns:320px 1fr;
+  height:100%;overflow:hidden;
+}
+@media(max-width:860px){.solver-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr;}}
+.solver-input-panel{
+  background:var(--bg2);border-right:1px solid var(--border);
+  padding:1.2rem;overflow-y:auto;
+}
+.solver-input-panel h3{font-size:1rem;margin-bottom:.8rem;}
+.solver-input-panel label{
+  display:block;font-size:.75rem;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:1px;
+  margin-bottom:.3rem;margin-top:.8rem;font-weight:700;
+}
+.solver-type-select{
+  width:100%;padding:.55rem .7rem;border-radius:8px;
+  background:var(--bg);border:1px solid var(--border);
+  color:var(--text);font-size:.88rem;cursor:pointer;
+  font-family:inherit;
+}
+.solver-input{
+  width:100%;padding:.55rem .7rem;border-radius:8px;
+  background:var(--bg);border:1px solid var(--border);
+  color:var(--text);font-family:'Courier New',monospace;font-size:.9rem;
+  outline:none;
+}
+.solver-input:focus{border-color:var(--purple);}
+.solver-input-row{display:flex;gap:.4rem;}
+.solver-input-row .solver-input{flex:1;}
+.solver-go-btn{
+  width:100%;margin-top:1rem;padding:.7rem;border-radius:10px;
+  background:linear-gradient(135deg,var(--purple),var(--cyan));
+  color:#fff;border:none;font-size:.95rem;font-weight:700;
+  cursor:pointer;
+}
+.solver-go-btn:hover{filter:brightness(1.1);}
+.solver-examples{
+  margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);
+}
+.solver-examples h4{
+  font-size:.75rem;color:var(--text-dim);text-transform:uppercase;
+  margin-bottom:.5rem;letter-spacing:1px;
+}
+.solver-example-chip{
+  display:inline-block;padding:.3rem .65rem;margin:.2rem .3rem .2rem 0;
+  background:var(--bg3);border:1px solid var(--border);border-radius:14px;
+  font-family:'Courier New',monospace;font-size:.75rem;cursor:pointer;
+  color:var(--cyan);transition:all .15s;
+}
+.solver-example-chip:hover{background:var(--purple);color:#fff;border-color:var(--purple);}
+.solver-output{
+  padding:1.5rem 2rem;overflow-y:auto;
+}
+.solver-output-empty{
+  text-align:center;color:var(--text-dim);padding:3rem 1rem;
+}
+.solver-output-empty-icon{font-size:3rem;margin-bottom:.8rem;opacity:.4;}
+.problem-header{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:1.2rem;margin-bottom:1rem;
+  border-left:4px solid var(--amber);
+}
+.problem-header-label{
+  font-size:.72rem;color:var(--amber);text-transform:uppercase;
+  letter-spacing:1px;font-weight:800;margin-bottom:.5rem;
+}
+.problem-header .math-display{
+  background:var(--bg3);border-radius:8px;padding:.7rem;
+  text-align:center;font-size:1.2rem;margin-top:.3rem;
+}
+.step-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:1rem 1.2rem;margin-bottom:.8rem;
+  border-left:4px solid var(--purple);
+  animation:slideIn .3s ease;
+}
+@keyframes slideIn{
+  from{opacity:0;transform:translateY(10px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.step-card-head{
+  display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;
+}
+.step-num{
+  background:var(--purple);color:#fff;
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.78rem;flex-shrink:0;
+}
+.step-title{font-size:.92rem;font-weight:700;color:var(--purple-light);}
+.step-math{
+  background:var(--bg3);border-radius:8px;
+  padding:.7rem 1rem;margin:.5rem 0;
+  text-align:center;font-size:1.05rem;overflow-x:auto;
+}
+.step-explain{font-size:.85rem;color:var(--text-dim);line-height:1.6;}
+.step-explain strong{color:var(--amber);}
+.step-rule{
+  display:inline-block;background:rgba(6,182,212,.15);
+  color:var(--cyan);padding:.2rem .55rem;border-radius:12px;
+  font-size:.7rem;font-weight:700;margin-left:.5rem;
+}
+.final-answer{
+  background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(6,182,212,.15));
+  border:2px solid var(--green);border-radius:14px;
+  padding:1.2rem;margin-top:1rem;text-align:center;
+}
+.final-answer-label{
+  color:var(--green);font-size:.78rem;font-weight:800;
+  text-transform:uppercase;letter-spacing:2px;margin-bottom:.5rem;
+}
+.final-answer .math-display{
+  background:transparent;font-size:1.4rem;color:var(--text);
+}
+
+/* KaTeX size adjustment */
+.katex{font-size:1.05em!important;}
+.lesson-block .katex{font-size:1.1em!important;}
+.step-math .katex{font-size:1.15em!important;}
+
+/* Color picker for user equations */
+.color-dot{
+  width:18px;height:18px;border-radius:50%;flex-shrink:0;
+  border:2px solid rgba(255,255,255,.2);
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ SPLASH ═══════ -->
+<div id="splash">
+  <div id="particles-bg"></div>
+  <div class="splash-logo">CalcuVerso</div>
+  <div class="splash-sub">El Lenguaje del Cambio</div>
+  <div class="splash-tagline">
+    Todo en el universo cambia constantemente.<br>
+    El cálculo es el idioma con el que describimos ese cambio.
+  </div>
+  <button id="btn-start">✦ Comenzar la Aventura</button>
+</div>
+
+<!-- ═══════ APP ═══════ -->
+<div id="app">
+  <header>
+    <div class="logo-small">∫ CalcuVerso</div>
+    <nav>
+      <button class="tab-btn active" data-tab="explorer">🔭 Explorador</button>
+      <button class="tab-btn" data-tab="aprende">🎓 Aprende</button>
+      <button class="tab-btn" data-tab="resolver">🧮 Resolver</button>
+      <button class="tab-btn" data-tab="anatomy">🔬 Anatomía</button>
+      <button class="tab-btn" data-tab="rules">📐 Reglas</button>
+      <button class="tab-btn" data-tab="challenge">🎮 Desafío</button>
+    </nav>
+    <div id="score-display">⭐ <span id="score-val">0</span> pts</div>
+  </header>
+
+  <!-- ── EXPLORADOR ── -->
+  <div class="tab-content active" id="tab-explorer">
+    <div class="explorer-shell">
+
+      <!-- SIDEBAR -->
+      <div class="fn-sidebar">
+        <div class="sidebar-header">
+          <h3>📚 Funciones</h3>
+          <p>Selecciona una o varias para graficar</p>
+          <span class="sidebar-tip">💡 Puedes activar múltiples a la vez</span>
+        </div>
+        <div class="fn-list" id="fn-list"></div>
+
+        <!-- USER EQUATIONS -->
+        <div class="user-eq-section">
+          <h4>✏️ Tus ecuaciones</h4>
+          <div class="eq-mode-toggle">
+            <button class="eq-mode-btn active" data-mode="explicit">y = f(x)</button>
+            <button class="eq-mode-btn" data-mode="implicit">F(x,y) = 0</button>
+          </div>
+          <div class="eq-input-row">
+            <div class="eq-input-prefix" id="eq-prefix">y =</div>
+            <input type="text" class="eq-input" id="user-eq-input"
+              placeholder="x^2 + 2*x - 1" autocomplete="off">
+          </div>
+          <button class="eq-add-btn" id="btn-add-eq">➕ Agregar al gráfico</button>
+          <div class="user-eq-error" id="eq-error"></div>
+          <div class="eq-syntax-help">
+            Usa: <code>x</code> <code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>^</code>
+            <code>sin</code> <code>cos</code> <code>tan</code>
+            <code>exp</code> <code>ln</code> <code>log</code>
+            <code>sqrt</code> <code>abs</code> <code>pi</code> <code>e</code>
+            <br>Ej: <code>3*x^2 + sin(x)</code> · <code>e^(-x^2)</code>
+          </div>
+          <div class="user-eq-list" id="user-eq-list"></div>
+        </div>
+      </div>
+
+      <!-- MAIN: graph + bottom panel -->
+      <div class="graph-area">
+        <!-- Canvas wrap -->
+        <div class="graph-wrap" id="graph-wrap">
+          <canvas id="graph"></canvas>
+
+          <!-- Legend -->
+          <div class="graph-legend" id="graph-legend"></div>
+
+          <!-- Zoom / pan controls -->
+          <div class="graph-overlay-controls">
+            <button class="ovr-btn" id="btn-zoom-in"  title="Acercar">＋</button>
+            <button class="ovr-btn" id="btn-zoom-out" title="Alejar">−</button>
+            <div class="ovr-sep"></div>
+            <button class="ovr-btn" id="btn-reset-view" title="Restablecer vista" style="font-size:.7rem;font-weight:700;">↺</button>
+            <div class="ovr-sep"></div>
+            <button class="ovr-btn" id="btn-clear-all" title="Limpiar selección" style="font-size:.75rem;">✕</button>
+          </div>
+
+          <!-- Coordinate readout -->
+          <div class="coord-readout" id="coord-readout">x: 0.00 &nbsp;|&nbsp; y: —</div>
+
+          <!-- Cursor tooltip flotante -->
+          <div class="cursor-tooltip" id="cursor-tooltip">
+            <div class="cursor-tooltip-name" id="ct-name">—</div>
+            <div class="cursor-tooltip-xy">x = <span id="ct-x">0</span></div>
+            <div class="cursor-tooltip-xy">y = <span id="ct-y">0</span></div>
+          </div>
+        </div>
+
+        <!-- BOTTOM PANEL -->
+        <div class="bottom-panel">
+          <div class="bottom-tabs">
+            <div class="btm-tab active" data-btm="controls">⚙ Controles</div>
+            <div class="btm-tab" data-btm="info">📊 Valores</div>
+            <div class="btm-tab" data-btm="riemann">▭ Riemann</div>
+          </div>
+          <div class="btm-panels">
+
+            <!-- CONTROLS PANEL -->
+            <div class="btm-panel active" id="btm-controls">
+              <div class="toggles-row">
+                <button class="toggle-btn tb-fn on"  id="toggle-fn" >f(x) Función</button>
+                <button class="toggle-btn tb-der off" id="toggle-der">f′(x) Derivada</button>
+                <button class="toggle-btn tb-int off" id="toggle-int">∫ Área integral</button>
+                <button class="toggle-btn tb-tan off" id="toggle-tan">↗ Tangente</button>
+                <button class="toggle-btn tb-rie off" id="toggle-rie">▭ Riemann</button>
+              </div>
+              <div class="x-slider-row">
+                <label>Punto x =</label>
+                <input type="range" id="x-slider" min="-10" max="10" step="0.05" value="1">
+                <span class="x-val" id="x-label">1.00</span>
+              </div>
+            </div>
+
+            <!-- INFO PANEL -->
+            <div class="btm-panel" id="btm-info">
+              <div id="info-container"></div>
+            </div>
+
+            <!-- RIEMANN PANEL -->
+            <div class="btm-panel" id="btm-riemann">
+              <p style="font-size:.8rem;color:var(--text-dim);margin-bottom:.5rem;">
+                Suma de Riemann: área desde x = 0 hasta el punto seleccionado
+              </p>
+              <div class="riemann-row">
+                <label>Rectángulos n =</label>
+                <input type="range" id="n-slider" min="2" max="80" value="10">
+                <span id="n-value">10</span>
+                <button id="btn-animate">▶ Animar</button>
+                <span style="font-size:.8rem;color:var(--text-dim);">
+                  Área ≈ <strong id="riemann-area" style="color:var(--amber);">—</strong>
+                </span>
+              </div>
+            </div>
+
+          </div><!-- btm-panels -->
+        </div><!-- bottom-panel -->
+      </div><!-- graph-area -->
+    </div><!-- explorer-shell -->
+  </div><!-- tab-explorer -->
+
+  <!-- ── APRENDE (Curso completo) ── -->
+  <div class="tab-content" id="tab-aprende">
+    <div class="course-layout">
+      <div class="course-toc">
+        <h3>📚 Curso</h3>
+        <div id="toc-container"></div>
+      </div>
+      <div class="course-content" id="course-content"></div>
+    </div>
+  </div>
+
+  <!-- ── RESOLVER (paso a paso) ── -->
+  <div class="tab-content" id="tab-resolver">
+    <div class="solver-layout">
+      <div class="solver-input-panel">
+        <h3>🧮 Resolvedor con Explicación</h3>
+        <p style="font-size:.78rem;color:var(--text-dim);margin-bottom:.6rem;">
+          Ingresa un problema y verás la solución paso a paso.
+        </p>
+
+        <label>Tipo de operación</label>
+        <select class="solver-type-select" id="solver-type">
+          <optgroup label="📊 Funciones básicas">
+            <option value="evaluate">Evaluar f(x) en un punto</option>
+            <option value="domain">Dominio de f(x)</option>
+            <option value="parity">Paridad (par/impar)</option>
+            <option value="compose">Composición f(g(x))</option>
+          </optgroup>
+          <optgroup label="🎯 Límites">
+            <option value="limit">Límite cuando x → a</option>
+            <option value="limit-inf">Límite cuando x → ∞</option>
+            <option value="limit-lateral">Límites laterales</option>
+            <option value="continuity">Continuidad en un punto</option>
+          </optgroup>
+          <optgroup label="⚡ Derivadas">
+            <option value="derivative">Derivada f'(x)</option>
+            <option value="derivative-def">Derivada por definición (límite)</option>
+            <option value="derivative-2">Segunda derivada f''(x)</option>
+            <option value="tangent-line">Recta tangente en x = a</option>
+            <option value="extrema">Máximos y mínimos</option>
+          </optgroup>
+          <optgroup label="∫ Integrales">
+            <option value="integral">Integral indefinida ∫f(x)dx</option>
+            <option value="integral-def">Integral definida ∫ₐᵇ f(x)dx</option>
+            <option value="area">Área bajo la curva</option>
+          </optgroup>
+          <optgroup label="⭐ Teorema Fundamental">
+            <option value="tfc">Aplicar TFC paso a paso</option>
+          </optgroup>
+          <optgroup label="🔄 Ecuaciones diferenciales">
+            <option value="ode-separable">EDO separable dy/dx = g(x)·h(y)</option>
+            <option value="euler">Método de Euler (numérico)</option>
+          </optgroup>
+        </select>
+
+        <label>Función f(x)</label>
+        <input type="text" class="solver-input" id="solver-fn" placeholder="x^2 + 2*x">
+
+        <div id="solver-extra"></div>
+
+        <button class="solver-go-btn" id="solver-go">▶ Resolver paso a paso</button>
+
+        <div class="solver-examples">
+          <h4>💡 Ejemplos rápidos</h4>
+          <div id="solver-examples-list"></div>
+        </div>
+      </div>
+
+      <div class="solver-output" id="solver-output">
+        <div class="solver-output-empty">
+          <div class="solver-output-empty-icon">🧮</div>
+          <h3>Tu solución aparecerá aquí</h3>
+          <p style="margin-top:.5rem;">Escribe una función, elige una operación y presiona <strong>Resolver</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ANATOMÍA ── -->
+  <div class="tab-content" id="tab-anatomy">
+    <div class="scrollable-tab">
+      <div class="section-header" style="margin-bottom:1.2rem;">
+        <h2>🔬 Anatomía de las Ecuaciones</h2>
+        <p>Pasa el cursor sobre cada pieza para entender qué hace</p>
+      </div>
+      <div class="anatomy-grid" id="anatomy-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── REGLAS ── -->
+  <div class="tab-content" id="tab-rules">
+    <div class="scrollable-tab">
+      <div class="section-header" style="margin-bottom:1rem;">
+        <h2>📐 Las Reglas del Cálculo</h2>
+        <p>Las herramientas con las que resolvemos derivadas e integrales</p>
+      </div>
+      <h3 style="color:var(--cyan);margin-bottom:.8rem;font-size:1rem;">⚡ Reglas de Derivación</h3>
+      <div class="rules-grid" id="deriv-rules"></div>
+      <h3 style="color:var(--amber);margin:.1.4rem 0 .8rem;font-size:1rem;margin-top:1.4rem;">∫ Reglas de Integración</h3>
+      <div class="rules-grid" id="integ-rules"></div>
+    </div>
+  </div>
+
+  <!-- ── DESAFÍO ── -->
+  <div class="tab-content" id="tab-challenge">
+    <div class="challenge-wrap">
+      <div style="text-align:center;margin-bottom:1.5rem;">
+        <h2 style="font-size:1.6rem;font-weight:800;">🎮 Modo Desafío</h2>
+        <p style="color:var(--text-dim);">Pon a prueba tu intuición del cálculo</p>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text-dim);">
+          <span id="q-counter">Pregunta 1 / 10</span>
+          <span>⭐ <span id="challenge-score">0</span> pts</span>
+        </div>
+      </div>
+
+      <div class="question-card" id="question-card">
+        <div style="font-size:.75rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;" id="q-num">Pregunta 1</div>
+        <div class="question-text" id="q-text"></div>
+        <div class="question-visual" id="q-visual"></div>
+        <div class="options-grid" id="options-grid"></div>
+        <div class="feedback-msg" id="feedback-msg"></div>
+        <button id="btn-next">Siguiente →</button>
+      </div>
+      <div class="result-screen" id="result-screen">
+        <div class="result-emoji" id="result-emoji"></div>
+        <div class="result-score" id="result-score-val"></div>
+        <div class="result-msg" id="result-msg"></div>
+        <button id="btn-restart">🔄 Jugar de nuevo</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+// ════════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════════
+const FUNCTIONS = [
+  {
+    id:'parabola', name:'La Parábola', color:'#a78bfa',
+    expr:'f(x) = x²', derExpr:"f′(x) = 2x", intExpr:'F(x) = x³/3 + C',
+    story:'La trayectoria de un proyectil, el espejo de un telescopio, el arco de un puente.',
+    world:'Física: tiro parabólico · Óptica: espejos parabólicos',
+    fn: x=>x*x, dfn: x=>2*x, ifn: x=>x*x*x/3,
+    interp: x=>`Pendiente = ${(2*x).toFixed(3)}. ${x>0?'Función sube':x<0?'Función baja':'Mínimo local en x=0'}.`,
+  },
+  {
+    id:'cubica', name:'La Cúbica', color:'#06b6d4',
+    expr:'f(x) = x³', derExpr:"f′(x) = 3x²", intExpr:'F(x) = x⁴/4 + C',
+    story:'El volumen de un cubo, la curva de costos marginales en economía, el flujo en tuberías.',
+    world:'Economía: costos cúbicos · Ingeniería: mecánica de fluidos',
+    fn: x=>x*x*x, dfn: x=>3*x*x, ifn: x=>x*x*x*x/4,
+    interp: x=>`Pendiente = ${(3*x*x).toFixed(3)}. ${Math.abs(x)<0.1?'Punto de inflexión (pendiente mínima)':'Siempre no-negativa.'}`
+  },
+  {
+    id:'seno', name:'El Seno', color:'#ec4899',
+    expr:'f(x) = sin(x)', derExpr:"f′(x) = cos(x)", intExpr:'F(x) = −cos(x) + C',
+    story:'Las ondas del mar, el sonido, la luz, los ciclos de la naturaleza. Todo en el universo oscila.',
+    world:'Física: ondas · Música: sonido · Electrónica: señales AC',
+    fn: x=>Math.sin(x), dfn: x=>Math.cos(x), ifn: x=>-Math.cos(x),
+    interp: x=>`cos(${x.toFixed(2)}) = ${Math.cos(x).toFixed(3)}. ${Math.abs(Math.cos(x))<0.05?'¡Máximo o mínimo local!':Math.cos(x)>0?'Seno subiendo':'Seno bajando'}.`
+  },
+  {
+    id:'coseno', name:'El Coseno', color:'#f59e0b',
+    expr:'f(x) = cos(x)', derExpr:"f′(x) = −sin(x)", intExpr:'F(x) = sin(x) + C',
+    story:'El coseno y el seno son hermanos inseparables: se persiguen con 90° de diferencia eterna.',
+    world:'Ingeniería: vibraciones mecánicas · Astronomía: posición orbital',
+    fn: x=>Math.cos(x), dfn: x=>-Math.sin(x), ifn: x=>Math.sin(x),
+    interp: x=>`−sin(${x.toFixed(2)}) = ${(-Math.sin(x)).toFixed(3)}. ${Math.abs(Math.sin(x))<0.05?'¡Extremo!':Math.sin(x)<0?'Coseno sube':'Coseno baja'}.`
+  },
+  {
+    id:'exponencial', name:'La Exponencial', color:'#10b981',
+    expr:'f(x) = eˣ', derExpr:"f′(x) = eˣ", intExpr:'F(x) = eˣ + C',
+    story:'La única función que es su propia derivada. Bacterias, virus, capital con interés compuesto.',
+    world:'Biología: crecimiento poblacional · Finanzas: interés compuesto · Física: decaimiento radiactivo',
+    fn: x=>Math.exp(x), dfn: x=>Math.exp(x), ifn: x=>Math.exp(x),
+    interp: x=>`eˣ = ${Math.exp(x).toFixed(4)}. ¡La pendiente SIEMPRE iguala al valor de la función!`
+  },
+  {
+    id:'logaritmo', name:'El Logaritmo', color:'#f97316',
+    expr:'f(x) = ln(x)', derExpr:"f′(x) = 1/x", intExpr:'F(x) = x·ln(x) − x + C',
+    story:'El inverso de la exponencial. Mide la magnitud de los números: escala Richter, decibeles, pH.',
+    world:'Química: pH · Geofísica: Escala Richter · Acústica: decibeles · Astronomía: magnitud estelar',
+    fn: x=>x>0?Math.log(x):NaN, dfn: x=>x>0?1/x:NaN, ifn: x=>x>0?x*Math.log(x)-x:NaN,
+    interp: x=>x>0?`1/x = ${(1/x).toFixed(4)}. ${x<1?'Pendiente grande cerca del origen':'Crece cada vez más lento'}.`:'ln(x) no definido para x ≤ 0'
+  },
+  {
+    id:'raiz', name:'La Raíz Cuadrada', color:'#84cc16',
+    expr:'f(x) = √x', derExpr:"f′(x) = 1/(2√x)", intExpr:'F(x) = ²⁄₃ x^(3/2) + C',
+    story:'La raíz cuadrada modela la velocidad de un péndulo y la distancia entre puntos en el espacio.',
+    world:'Física: péndulo simple · Geometría: diagonal · Estadística: desviación estándar',
+    fn: x=>x>=0?Math.sqrt(x):NaN, dfn: x=>x>0?1/(2*Math.sqrt(x)):NaN, ifn: x=>x>=0?(2/3)*Math.pow(x,1.5):NaN,
+    interp: x=>x>0?`1/(2√x) = ${(1/(2*Math.sqrt(x))).toFixed(4)}. Pendiente alta cerca de 0, decrece gradualmente.`:'No definida para x < 0'
+  },
+  {
+    id:'hiperbola', name:'La Hipérbola', color:'#e879f9',
+    expr:'f(x) = 1/x', derExpr:"f′(x) = −1/x²", intExpr:'F(x) = ln|x| + C',
+    story:'La ley del inverso: la gravedad, la intensidad de luz, el sonido. Siempre decreciente.',
+    world:'Física: gravedad e intensidad lumínica · Economía: curva precio-demanda',
+    fn: x=>Math.abs(x)>0.05?1/x:NaN, dfn: x=>Math.abs(x)>0.05?-1/(x*x):NaN, ifn: x=>Math.abs(x)>0.05?Math.log(Math.abs(x)):NaN,
+    interp: x=>Math.abs(x)>0.05?`−1/x² = ${(-1/(x*x)).toFixed(4)}. Siempre negativa: 1/x siempre decrece.`:'Singularidad en x = 0'
+  },
+];
+
+const ANATOMY = [
+  {
+    title:'🔵 Polinomio Cuadrático  f(x) = ax² + bx + c',
+    parts:[
+      {t:'f(x)',c:'#94a3b8',tip:'Nombre de la función. "f de x" = la salida cuando entras x.'},
+      {t:' = ',c:'#475569',tip:''},
+      {t:'a',c:'#a78bfa',tip:'Coeficiente "a": controla la apertura. a>0 abre arriba, a<0 abre abajo.'},
+      {t:'x²',c:'#7c3aed',tip:'Término cuadrático: da la forma de parábola. La potencia 2 causa la curvatura.'},
+      {t:' + ',c:'#475569',tip:''},
+      {t:'b',c:'#06b6d4',tip:'Coeficiente "b": inclina la parábola. El vértice está en x = −b/2a.'},
+      {t:'x',c:'#0891b2',tip:'Término lineal: contribución directamente proporcional a x.'},
+      {t:' + ',c:'#475569',tip:''},
+      {t:'c',c:'#f59e0b',tip:'Término independiente: desplaza la parábola arriba/abajo. f(0) = c.'},
+    ],
+    example:'Ejemplo: f(x) = 2x² − 3x + 1  →  Parábola que abre hacia arriba, vértice en x = 3/4',
+    notes:[
+      {c:'#a78bfa',n:'a (coeficiente cuadrático)',d:'a > 0 → mínimo global. a < 0 → máximo global. |a| grande → curva angosta.'},
+      {c:'#06b6d4',n:'b (coeficiente lineal)',d:'Desplaza el vértice horizontalmente. El eje de simetría es x = −b/2a.'},
+      {c:'#f59e0b',n:'c (término constante)',d:'Donde la parábola cruza el eje Y. f(0) = c.'},
+    ]
+  },
+  {
+    title:'🌊 Onda Sinusoidal  A·sin(ωx + φ)',
+    parts:[
+      {t:'A',c:'#ec4899',tip:'Amplitud: qué tan alto y bajo llega la ola. A=3 → la ola sube hasta 3.'},
+      {t:'·sin(',c:'#94a3b8',tip:'Función seno: oscilación natural. Empieza en 0, sube, baja, se repite.'},
+      {t:'ω',c:'#06b6d4',tip:'Frecuencia angular (omega): qué tan rápido oscila. ω grande → ciclos más rápidos.'},
+      {t:'x',c:'#94a3b8',tip:'Variable independiente: el tiempo o la posición.'},
+      {t:' + ',c:'#475569',tip:''},
+      {t:'φ',c:'#f59e0b',tip:'Fase (phi): desplaza la onda horizontalmente. Cuándo empieza el ciclo.'},
+      {t:')',c:'#94a3b8',tip:''},
+    ],
+    example:'Ejemplo: 3·sin(2x + π/4)  →  Amplitud 3, el doble de rápida, desplazada π/4',
+    notes:[
+      {c:'#ec4899',n:'A (Amplitud)',d:'Altura máxima de la onda. En sonido: el volumen. En física: distancia al equilibrio.'},
+      {c:'#06b6d4',n:'ω (Frecuencia angular)',d:'ω = 2π/T donde T es el período. Más ω = más rápido = más ciclos por unidad.'},
+      {c:'#f59e0b',n:'φ (Fase)',d:'Desplazamiento horizontal. Sincroniza señales. φ = π/2 convierte sin en cos.'},
+    ]
+  },
+  {
+    title:'📈 Crecimiento Exponencial  a·e^(kx)',
+    parts:[
+      {t:'a',c:'#10b981',tip:'Valor inicial: el punto de partida cuando x = 0.'},
+      {t:'·e',c:'#94a3b8',tip:'e ≈ 2.718: el número de Euler. Base natural del crecimiento. d/dx[eˣ] = eˣ.'},
+      {t:'k',c:'#f59e0b',tip:'Tasa: k>0 → crecimiento, k<0 → decaimiento. |k| grande → más explosivo.'},
+      {t:'x',c:'#94a3b8',tip:'Tiempo o variable independiente.'},
+    ],
+    example:'Ejemplo: 1000·e^(0.05x)  →  Capital inicial $1000 con tasa de interés continua del 5%',
+    notes:[
+      {c:'#10b981',n:'a (valor inicial)',d:'La magnitud al inicio. Capital invertido, población inicial, dosis de fármaco.'},
+      {c:'#f59e0b',n:'k (tasa de crecimiento)',d:'k = 0.693 → duplica cada ciclo. k = −0.693 → reduce a la mitad cada ciclo.'},
+    ]
+  },
+  {
+    title:'∫ Integral Definida  ∫ₐᵇ f(x) dx',
+    parts:[
+      {t:'∫',c:'#a78bfa',tip:'Símbolo de integración. Una "S" de suma: suma infinita de rebanadas infinitesimales.'},
+      {t:'ₐ',c:'#06b6d4',tip:'Límite inferior a: dónde empieza el área a calcular.'},
+      {t:'ᵇ',c:'#ec4899',tip:'Límite superior b: dónde termina el área a calcular.'},
+      {t:' f(x)',c:'#10b981',tip:'El integrando: la función cuya área bajo la curva estamos calculando.'},
+      {t:' dx',c:'#f59e0b',tip:'"dx": diferencial de x. La anchura infinitesimal de cada rebanada.'},
+    ],
+    example:'Ejemplo: ∫₀² x² dx = [x³/3]₀² = 8/3 − 0 ≈ 2.667  (área bajo la parábola de 0 a 2)',
+    notes:[
+      {c:'#a78bfa',n:'∫ (Integral)',d:'Suma continua. Infinitos rectángulos infinitamente delgados bajo la curva.'},
+      {c:'#06b6d4',n:'Límites a y b',d:'Definen el rango. Sin límites → integral indefinida → familia + C.'},
+      {c:'#f59e0b',n:'dx (diferencial)',d:'La "anchura" infinitesimal. Dividir en infinitas partes es la esencia del cálculo.'},
+    ]
+  },
+];
+
+const DERIV_RULES=[
+  {name:'⚡ Regla de la Potencia',formula:'d/dx[xⁿ] = n·xⁿ⁻¹',example:'d/dx[x⁵] = <strong>5x⁴</strong> — Baja el exponente, resta 1'},
+  {name:'📏 Regla de la Constante',formula:'d/dx[c] = 0',example:'d/dx[7] = <strong>0</strong> — Las constantes no cambian, su tasa es cero'},
+  {name:'➕ Regla de la Suma',formula:'d/dx[f + g] = f′ + g′',example:'d/dx[x² + sin(x)] = <strong>2x + cos(x)</strong>'},
+  {name:'✖ Regla del Producto',formula:'d/dx[f·g] = f′g + fg′',example:'d/dx[x²·eˣ] = <strong>2x·eˣ + x²·eˣ</strong>'},
+  {name:'➗ Regla del Cociente',formula:'d/dx[f/g] = (f′g − fg′)/g²',example:'d/dx[sin(x)/x] = <strong>(x·cos(x) − sin(x))/x²</strong>'},
+  {name:'🔗 Regla de la Cadena',formula:'d/dx[f(g(x))] = f′(g(x))·g′(x)',example:'d/dx[sin(x²)] = <strong>cos(x²)·2x</strong> — Exterior × interior'},
+  {name:'🌊 Seno y Coseno',formula:'d/dx[sin(x)] = cos(x)',example:'d/dx[cos(x)] = <strong>−sin(x)</strong> — Se alternan con un signo'},
+  {name:'📈 Exponencial e',formula:'d/dx[eˣ] = eˣ',example:'<strong>¡Su propia derivada!</strong> El único número con esta propiedad.'},
+  {name:'📉 Logaritmo Natural',formula:'d/dx[ln(x)] = 1/x',example:'d/dx[ln(5x)] = <strong>1/x</strong> (regla de la cadena: 5/(5x))'},
+];
+
+const INTEG_RULES=[
+  {name:'∫ Potencia',formula:'∫xⁿ dx = xⁿ⁺¹/(n+1) + C',example:'∫x³ dx = <strong>x⁴/4 + C</strong> — Sube el exponente, divide'},
+  {name:'∫ Constante',formula:'∫c dx = cx + C',example:'∫5 dx = <strong>5x + C</strong>'},
+  {name:'∫ Suma',formula:'∫(f+g)dx = ∫f dx + ∫g dx',example:'Puedes integrar término por término, siempre.'},
+  {name:'∫ Exponencial',formula:'∫eˣ dx = eˣ + C',example:'<strong>¡También es su propia integral!</strong> El número e es verdaderamente especial.'},
+  {name:'∫ Seno y Coseno',formula:'∫sin(x)dx = −cos(x) + C',example:'∫cos(x)dx = <strong>sin(x) + C</strong>'},
+  {name:'∫ 1/x',formula:'∫(1/x)dx = ln|x| + C',example:'La integral de 1/x es el <strong>logaritmo natural</strong>'},
+  {name:'+ C (constante)',formula:'Siempre añade + C',example:'C es la <strong>constante de integración</strong>: hay infinitas funciones con la misma derivada.'},
+  {name:'⭐ Teorema Fundamental',formula:'∫ₐᵇ f(x)dx = F(b) − F(a)',example:'La integral definida = diferencia del antiderivado evaluado en los límites.'},
+];
+
+const QUESTIONS=[
+  {q:'¿Cuál es la derivada de f(x) = x²?',vis:'f(x) = x²',opts:['2x','x/2','x²−1','2'],ans:0,explain:'Regla de la potencia: baja el 2, resta 1 al exponente → 2x¹ = 2x'},
+  {q:'¿Qué representa geométricamente la derivada f′(x) en un punto?',vis:"f'(x₀) = ?",opts:['El área bajo la curva','La pendiente de la tangente','El valor máximo','El período'],ans:1,explain:'La derivada en un punto es la pendiente de la línea tangente a la curva en ese punto.'},
+  {q:'¿Cuál es la derivada de sin(x)?',vis:'f(x) = sin(x)',opts:['−cos(x)','cos(x)','sin(x)','−sin(x)'],ans:1,explain:'d/dx[sin(x)] = cos(x). Las funciones trigonométricas siguen el ciclo: sin→cos→−sin→−cos→sin...'},
+  {q:'¿Cuál es la derivada de eˣ?',vis:'f(x) = eˣ',opts:['xeˣ⁻¹','eˣ/x','eˣ','1/eˣ'],ans:2,explain:'¡eˣ es su propia derivada! Esta es la propiedad más especial del número e ≈ 2.718.'},
+  {q:'La integral ∫x dx es igual a...',vis:'∫x dx = ?',opts:['x + C','x²/2 + C','2x + C','x²+ C'],ans:1,explain:'Regla de la potencia: sube el exponente de 1 a 2, divide entre 2 → x²/2 + C'},
+  {q:'Si f′(x) > 0 en un intervalo, la función en ese intervalo...',vis:"f'(x) > 0",opts:['Decrece','Es constante','Tiene un mínimo','Crece (sube)'],ans:3,explain:'Derivada positiva = función subiendo. Negativa = bajando. Cero = máximo o mínimo.'},
+  {q:'¿Qué significa la integral definida ∫ₐᵇ f(x)dx?',vis:'∫ₐᵇ f(x) dx',opts:['La derivada entre a y b','El área bajo la curva de a a b','El valor máximo de f','La pendiente promedio'],ans:1,explain:'La integral definida calcula el área neta bajo la curva entre los límites a y b.'},
+  {q:'¿Cuál es la derivada de f(x) = x³?',vis:'f(x) = x³',opts:['3x','x²','3x²','x³/3'],ans:2,explain:'Regla de la potencia: 3·x³⁻¹ = 3x²'},
+  {q:'¿Cuál es la derivada de f(x) = ln(x)?',vis:'f(x) = ln(x)',opts:['1/x','x·ln(x)','eˣ','x/ln(x)'],ans:0,explain:'d/dx[ln(x)] = 1/x. Por eso la integral de 1/x es ln|x| + C.'},
+  {q:'Si f(x) = 5 (constante), ¿cuánto vale f′(x)?',vis:'f(x) = 5',opts:['5','1','5x','0'],ans:3,explain:'La derivada de cualquier constante es 0. Las constantes no cambian: tasa de cambio cero.'},
+];
+
+// ════════════════════════════════════════════════
+//  MATH PARSER (Recursive descent)
+// ════════════════════════════════════════════════
+const MathParser = {
+  tokenize(input) {
+    input = input.replace(/\s+/g,'').toLowerCase();
+    const tokens=[]; let i=0;
+    while(i<input.length){
+      const c=input[i];
+      if(/[0-9.]/.test(c)){
+        let num=''; while(i<input.length && /[0-9.]/.test(input[i])) num+=input[i++];
+        tokens.push({type:'num', value:parseFloat(num)});
+      } else if(/[a-z]/.test(c)){
+        let name=''; while(i<input.length && /[a-z0-9_]/.test(input[i])) name+=input[i++];
+        if(input[i]==='('){ tokens.push({type:'func', name}); }
+        else if(name==='pi') tokens.push({type:'num', value:Math.PI});
+        else if(name==='e')  tokens.push({type:'const', name:'e'});
+        else tokens.push({type:'var', name});
+      } else if('+-*/^()'.includes(c)){
+        tokens.push({type:'op', value:c}); i++;
+      } else { i++; }
+    }
+    return tokens;
+  },
+  parse(input){
+    this.tokens=this.tokenize(input); this.pos=0;
+    if(this.tokens.length===0) throw new Error('Expresión vacía');
+    const r=this.parseExpr();
+    if(this.pos<this.tokens.length) throw new Error('Carácter inesperado');
+    return r;
+  },
+  peek(){ return this.tokens[this.pos]; },
+  consume(){ return this.tokens[this.pos++]; },
+  parseExpr(){
+    let left=this.parseTerm();
+    while(this.peek() && this.peek().type==='op' && (this.peek().value==='+'||this.peek().value==='-')){
+      const op=this.consume().value;
+      const right=this.parseTerm();
+      left={type:'op', op, left, right};
+    }
+    return left;
+  },
+  parseTerm(){
+    let left=this.parseFactor();
+    while(this.peek() && this.peek().type==='op' && (this.peek().value==='*'||this.peek().value==='/')){
+      const op=this.consume().value;
+      const right=this.parseFactor();
+      left={type:'op', op, left, right};
+    }
+    return left;
+  },
+  parseFactor(){
+    let left=this.parseUnary();
+    if(this.peek() && this.peek().type==='op' && this.peek().value==='^'){
+      this.consume();
+      const right=this.parseFactor(); // right-assoc
+      left={type:'op', op:'^', left, right};
+    }
+    return left;
+  },
+  parseUnary(){
+    if(this.peek() && this.peek().type==='op' && this.peek().value==='-'){
+      this.consume();
+      return {type:'neg', arg:this.parseUnary()};
+    }
+    if(this.peek() && this.peek().type==='op' && this.peek().value==='+'){
+      this.consume();
+    }
+    return this.parseAtom();
+  },
+  parseAtom(){
+    const t=this.peek();
+    if(!t) throw new Error('Expresión incompleta');
+    if(t.type==='num'){ this.consume(); return {type:'num', value:t.value}; }
+    if(t.type==='const'){ this.consume(); return {type:'const', name:t.name}; }
+    if(t.type==='var'){ this.consume(); return {type:'var', name:t.name}; }
+    if(t.type==='func'){
+      this.consume();
+      if(!this.peek() || this.peek().value!=='(') throw new Error(`Falta '(' después de ${t.name}`);
+      this.consume();
+      const arg=this.parseExpr();
+      if(!this.peek() || this.peek().value!==')') throw new Error(`Falta ')'`);
+      this.consume();
+      return {type:'func', name:t.name, arg};
+    }
+    if(t.type==='op' && t.value==='('){
+      this.consume();
+      const e=this.parseExpr();
+      if(!this.peek() || this.peek().value!==')') throw new Error("Falta ')'");
+      this.consume();
+      return e;
+    }
+    throw new Error('Token inesperado: '+JSON.stringify(t));
+  },
+};
+
+// Evaluador numérico
+function evalNode(node, vars){
+  if(node.type==='num') return node.value;
+  if(node.type==='const' && node.name==='e') return Math.E;
+  if(node.type==='var') return vars[node.name] !== undefined ? vars[node.name] : NaN;
+  if(node.type==='neg') return -evalNode(node.arg, vars);
+  if(node.type==='op'){
+    const a=evalNode(node.left, vars), b=evalNode(node.right, vars);
+    switch(node.op){
+      case '+': return a+b;
+      case '-': return a-b;
+      case '*': return a*b;
+      case '/': return a/b;
+      case '^': return Math.pow(a,b);
+    }
+  }
+  if(node.type==='func'){
+    const a=evalNode(node.arg, vars);
+    switch(node.name){
+      case 'sin': return Math.sin(a);
+      case 'cos': return Math.cos(a);
+      case 'tan': return Math.tan(a);
+      case 'asin':case 'arcsin': return Math.asin(a);
+      case 'acos':case 'arccos': return Math.acos(a);
+      case 'atan':case 'arctan': return Math.atan(a);
+      case 'sinh': return Math.sinh(a);
+      case 'cosh': return Math.cosh(a);
+      case 'tanh': return Math.tanh(a);
+      case 'exp': return Math.exp(a);
+      case 'ln': case 'log': return Math.log(a);
+      case 'log10': return Math.log10(a);
+      case 'log2': return Math.log2(a);
+      case 'sqrt': return Math.sqrt(a);
+      case 'abs': return Math.abs(a);
+      case 'sign': return Math.sign(a);
+      case 'floor': return Math.floor(a);
+      case 'ceil': return Math.ceil(a);
+      default: throw new Error('Función desconocida: '+node.name);
+    }
+  }
+  return NaN;
+}
+
+// Parser → función (x) => número
+function parseToFunction(input){
+  const node=MathParser.parse(input);
+  return {node, fn:x=>evalNode(node, {x})};
+}
+
+// AST a string legible (para mostrar)
+function nodeToString(node, parentPrec=0){
+  if(node.type==='num'){
+    const v=node.value;
+    if(v===Math.PI) return 'π';
+    return Number.isInteger(v) ? String(v) : (Math.abs(v)<1e-10?'0':v.toFixed(4).replace(/\.?0+$/,''));
+  }
+  if(node.type==='const' && node.name==='e') return 'e';
+  if(node.type==='var') return node.name;
+  if(node.type==='neg') return '-'+nodeToString(node.arg, 3);
+  if(node.type==='op'){
+    const prec={'+':1,'-':1,'*':2,'/':2,'^':4}[node.op];
+    const sym={'+':' + ','-':' - ','*':'·','/':'/','^':'^'}[node.op];
+    let s=nodeToString(node.left,prec)+sym+nodeToString(node.right,prec+(node.op==='^'?0:1));
+    return parentPrec>prec ? '('+s+')' : s;
+  }
+  if(node.type==='func') return node.name+'('+nodeToString(node.arg,0)+')';
+  return '?';
+}
+
+// AST a LaTeX
+function nodeToLatex(node, parentPrec=0){
+  if(node.type==='num'){
+    const v=node.value;
+    if(Math.abs(v-Math.PI)<1e-9) return '\\pi';
+    return Number.isInteger(v) ? String(v) : (Math.abs(v)<1e-10?'0':v.toFixed(4).replace(/\.?0+$/,''));
+  }
+  if(node.type==='const' && node.name==='e') return 'e';
+  if(node.type==='var') return node.name;
+  if(node.type==='neg') return '-'+nodeToLatex(node.arg,3);
+  if(node.type==='op'){
+    const prec={'+':1,'-':1,'*':2,'/':2,'^':4}[node.op];
+    if(node.op==='/') {
+      return '\\frac{'+nodeToLatex(node.left,0)+'}{'+nodeToLatex(node.right,0)+'}';
+    }
+    if(node.op==='^'){
+      const base=nodeToLatex(node.left,5);
+      const exp=nodeToLatex(node.right,0);
+      const baseStr = (node.left.type==='num'||node.left.type==='var'||node.left.type==='const')
+        ? base : '\\left('+base+'\\right)';
+      return baseStr+'^{'+exp+'}';
+    }
+    const sym={'+':' + ','-':' - ','*':' \\cdot '}[node.op];
+    const s=nodeToLatex(node.left,prec)+sym+nodeToLatex(node.right,prec+1);
+    return parentPrec>prec ? '\\left('+s+'\\right)' : s;
+  }
+  if(node.type==='func'){
+    const funcMap={'sin':'\\sin','cos':'\\cos','tan':'\\tan','exp':'e^','ln':'\\ln','log':'\\ln',
+      'sqrt':'\\sqrt','abs':'|','sinh':'\\sinh','cosh':'\\cosh','tanh':'\\tanh',
+      'asin':'\\arcsin','acos':'\\arccos','atan':'\\arctan'};
+    if(node.name==='sqrt') return '\\sqrt{'+nodeToLatex(node.arg,0)+'}';
+    if(node.name==='abs') return '\\left|'+nodeToLatex(node.arg,0)+'\\right|';
+    if(node.name==='exp') return 'e^{'+nodeToLatex(node.arg,0)+'}';
+    const fn=funcMap[node.name] || ('\\'+node.name);
+    return fn+'\\left('+nodeToLatex(node.arg,0)+'\\right)';
+  }
+  return '?';
+}
+
+// Helper renderer KaTeX
+function katexRender(tex, displayMode=true){
+  try {
+    return katex.renderToString(tex, {displayMode, throwOnError:false});
+  } catch(e){ return '<span style="color:red">'+tex+'</span>'; }
+}
+
+// ════════════════════════════════════════════════
+//  DIFERENCIADOR SIMBÓLICO
+// ════════════════════════════════════════════════
+const num = v=>({type:'num', value:v});
+const variable = n=>({type:'var', name:n});
+const add = (a,b)=>({type:'op', op:'+', left:a, right:b});
+const sub = (a,b)=>({type:'op', op:'-', left:a, right:b});
+const mul = (a,b)=>({type:'op', op:'*', left:a, right:b});
+const div = (a,b)=>({type:'op', op:'/', left:a, right:b});
+const pow = (a,b)=>({type:'op', op:'^', left:a, right:b});
+const neg = a=>({type:'neg', arg:a});
+const func = (name,arg)=>({type:'func', name, arg});
+
+function diff(node){
+  if(node.type==='num') return num(0);
+  if(node.type==='const') return num(0);
+  if(node.type==='var') return node.name==='x' ? num(1) : num(0);
+  if(node.type==='neg') return neg(diff(node.arg));
+  if(node.type==='op'){
+    const a=node.left, b=node.right;
+    const da=diff(a), db=diff(b);
+    switch(node.op){
+      case '+': return add(da, db);
+      case '-': return sub(da, db);
+      case '*': return add(mul(da, b), mul(a, db));
+      case '/': return div(sub(mul(da, b), mul(a, db)), pow(b, num(2)));
+      case '^':
+        if(b.type==='num'){
+          // n·u^(n-1)·u'
+          return mul(mul(num(b.value), pow(a, num(b.value-1))), da);
+        }
+        if(a.type==='const' && a.name==='e'){
+          // d/dx[e^u] = e^u · u'
+          return mul(node, db);
+        }
+        // u^v general: u^v · (v'·ln(u) + v·u'/u)
+        return mul(node, add(mul(db, func('ln', a)), div(mul(b, da), a)));
+    }
+  }
+  if(node.type==='func'){
+    const u=node.arg, du=diff(u);
+    switch(node.name){
+      case 'sin': return mul(func('cos', u), du);
+      case 'cos': return mul(neg(func('sin', u)), du);
+      case 'tan': return mul(div(num(1), pow(func('cos', u), num(2))), du);
+      case 'exp': return mul(node, du);
+      case 'ln': case 'log': return mul(div(num(1), u), du);
+      case 'sqrt': return mul(div(num(1), mul(num(2), node)), du);
+      case 'abs': return mul(div(u, node), du);
+      case 'sinh': return mul(func('cosh', u), du);
+      case 'cosh': return mul(func('sinh', u), du);
+      case 'tanh': return mul(div(num(1), pow(func('cosh', u), num(2))), du);
+    }
+  }
+  return num(0);
+}
+
+// Simplificador básico
+function simplify(node){
+  if(!node || typeof node !== 'object') return node;
+  if(node.type==='num' || node.type==='var' || node.type==='const') return node;
+  if(node.type==='neg'){
+    const a=simplify(node.arg);
+    if(a.type==='num') return num(-a.value);
+    if(a.type==='neg') return a.arg;
+    return neg(a);
+  }
+  if(node.type==='func'){
+    return func(node.name, simplify(node.arg));
+  }
+  if(node.type==='op'){
+    const a=simplify(node.left), b=simplify(node.right);
+    // Aritmética con constantes
+    if(a.type==='num' && b.type==='num'){
+      switch(node.op){
+        case '+': return num(a.value+b.value);
+        case '-': return num(a.value-b.value);
+        case '*': return num(a.value*b.value);
+        case '/': return b.value!==0 ? num(a.value/b.value) : {type:'op',op:'/',left:a,right:b};
+        case '^': return num(Math.pow(a.value,b.value));
+      }
+    }
+    // Identidades
+    if(node.op==='+'){
+      if(a.type==='num' && a.value===0) return b;
+      if(b.type==='num' && b.value===0) return a;
+    }
+    if(node.op==='-'){
+      if(b.type==='num' && b.value===0) return a;
+      if(a.type==='num' && a.value===0) return simplify(neg(b));
+    }
+    if(node.op==='*'){
+      if(a.type==='num' && a.value===0) return num(0);
+      if(b.type==='num' && b.value===0) return num(0);
+      if(a.type==='num' && a.value===1) return b;
+      if(b.type==='num' && b.value===1) return a;
+      if(a.type==='num' && a.value===-1) return simplify(neg(b));
+      if(b.type==='num' && b.value===-1) return simplify(neg(a));
+    }
+    if(node.op==='/'){
+      if(a.type==='num' && a.value===0) return num(0);
+      if(b.type==='num' && b.value===1) return a;
+    }
+    if(node.op==='^'){
+      if(b.type==='num' && b.value===0) return num(1);
+      if(b.type==='num' && b.value===1) return a;
+      if(a.type==='num' && a.value===1) return num(1);
+      if(a.type==='num' && a.value===0) return num(0);
+    }
+    return {type:'op', op:node.op, left:a, right:b};
+  }
+  return node;
+}
+
+// Aplicar simplify varias veces para llegar a punto fijo
+function simplifyFull(node){
+  let prev, curr=node;
+  let i=0;
+  do {
+    prev=JSON.stringify(curr);
+    curr=simplify(curr);
+    i++;
+  } while(JSON.stringify(curr)!==prev && i<10);
+  return curr;
+}
+
+// ════════════════════════════════════════════════
+//  CURSO COMPLETO (Aprende)
+// ════════════════════════════════════════════════
+const COURSE = [
+  {
+    id:'intro', num:'0', title:'¿Qué es el cálculo?',
+    blocks:[
+      {type:'intuition', title:'💡 Intuición: el lenguaje del cambio',
+       html:`<p>El <strong>cálculo</strong> es la rama de las matemáticas que estudia el <strong>cambio</strong> y la <strong>acumulación</strong>. Surgió en el siglo XVII cuando Newton y Leibniz, de forma independiente, descubrieron una forma de medir cosas que cambian instante a instante.</p>
+       <p>Cuando ves un auto acelerando, una población creciendo, o el área debajo de una curva, estás viendo cálculo en acción. Sin cálculo no tendríamos: medicina moderna, ingeniería, física, economía, ni inteligencia artificial.</p>
+       <p>El cálculo tiene <strong>dos pilares</strong>:</p>
+       <p>1. <strong>Derivadas</strong>: miden el <em>cambio instantáneo</em> (¿qué tan rápido cambia algo justo ahora?).<br>
+          2. <strong>Integrales</strong>: miden la <em>acumulación</em> (¿cuánto se ha acumulado en total?).</p>
+       <p>Lo más bello: estos dos pilares son <strong>operaciones inversas</strong>, conectadas por el Teorema Fundamental del Cálculo.</p>`},
+      {type:'application', title:'🌍 ¿Para qué sirve en la vida real?',
+       html:`<p>• <strong>Medicina</strong>: modelar cómo se propaga un virus, calcular dosis óptimas de medicamentos.<br>
+       • <strong>Ingeniería</strong>: diseñar puentes, aviones, circuitos eléctricos.<br>
+       • <strong>Economía</strong>: optimizar ganancias, modelar mercados financieros.<br>
+       • <strong>Tecnología</strong>: gráficos 3D, inteligencia artificial (redes neuronales usan derivadas).<br>
+       • <strong>Astronomía</strong>: calcular órbitas planetarias, trayectorias de cohetes.<br>
+       • <strong>Climatología</strong>: predecir el clima, modelar el calentamiento global.</p>`},
+    ]
+  },
+  {
+    id:'funcs', num:'1', title:'Funciones básicas',
+    blocks:[
+      {type:'intuition', title:'💡 ¿Qué es una función?',
+       html:`<p>Una <strong>función</strong> es una <em>máquina</em> que toma un número de entrada y produce exactamente un número de salida.</p>
+       <p>Imagina una cafetera: metes <em>granos</em> (entrada) y sale <em>café</em> (salida). Una función es igual: metes un valor de <strong>x</strong> y sale un valor de <strong>y = f(x)</strong>.</p>`},
+      {type:'formal', title:'📐 Definición formal',
+       html:`<p>Una función <strong>f</strong> de un conjunto A a un conjunto B asigna a cada elemento <em>x ∈ A</em> exactamente un elemento <em>f(x) ∈ B</em>.</p>
+       <div class="math-display">$$f: A \\to B, \\quad x \\mapsto f(x)$$</div>
+       <p><strong>Dominio</strong> = todos los valores válidos de entrada. <strong>Rango</strong> = todos los valores posibles de salida.</p>`},
+      {type:'example', title:'📊 Tipos de funciones más comunes',
+       html:`<div class="math-display">$$\\text{Lineal: } f(x) = mx+b$$</div>
+       <div class="math-display">$$\\text{Cuadrática: } f(x) = ax^2+bx+c$$</div>
+       <div class="math-display">$$\\text{Exponencial: } f(x) = a \\cdot e^{kx}$$</div>
+       <div class="math-display">$$\\text{Logarítmica: } f(x) = \\ln(x)$$</div>
+       <div class="math-display">$$\\text{Trigonométrica: } f(x) = \\sin(x), \\cos(x)$$</div>`},
+      {type:'example', title:'✏️ Ejemplo resuelto: paridad',
+       html:`<p>Una función es <strong>par</strong> si f(-x) = f(x) (simetría respecto al eje Y).<br>
+        Es <strong>impar</strong> si f(-x) = -f(x) (simetría respecto al origen).</p>
+        <div class="example-step">
+          <div class="example-step-label">Paso 1: Evaluar f(-x)</div>
+          <p>Si f(x) = x², entonces:</p>
+          <div class="math-display">$$f(-x) = (-x)^2 = x^2 = f(x)$$</div>
+        </div>
+        <div class="example-step">
+          <div class="example-step-label">Conclusión</div>
+          <p>Como f(-x) = f(x), la función x² es <strong>par</strong>.</p>
+        </div>`},
+    ]
+  },
+  {
+    id:'limits', num:'2', title:'Límites',
+    blocks:[
+      {type:'intuition', title:'💡 ¿Qué es un límite?',
+       html:`<p>Un <strong>límite</strong> describe a qué valor se acerca una función cuando x se acerca a un valor específico, <em>sin necesariamente alcanzarlo</em>.</p>
+       <p>Imagina que caminas hacia una pared. El límite es la pared: te puedes acercar cada vez más, infinitamente, aunque nunca toques exactamente la pared. Eso es un límite.</p>
+       <p>Los límites son la <strong>base de todo el cálculo</strong>: derivadas e integrales se definen usando límites.</p>`},
+      {type:'formal', title:'📐 Definición formal',
+       html:`<div class="math-display">$$\\lim_{x \\to a} f(x) = L$$</div>
+       <p>Significa: cuando x se acerca a <em>a</em>, los valores de f(x) se acercan a <em>L</em>.</p>
+       <p>Formalmente (definición ε-δ): para todo ε>0 existe δ>0 tal que si |x-a|<δ entonces |f(x)-L|<ε.</p>`},
+      {type:'example', title:'✏️ Ejemplo 1: límite directo',
+       html:`<p>Calcular: $\\lim_{x \\to 2} (x^2+3x)$</p>
+       <div class="example-step">
+         <div class="example-step-label">Paso 1: Sustituir directamente</div>
+         <div class="math-display">$$(2)^2 + 3(2) = 4 + 6 = 10$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Resultado</div>
+         <div class="math-display">$$\\lim_{x \\to 2} (x^2+3x) = 10$$</div>
+       </div>`},
+      {type:'example', title:'✏️ Ejemplo 2: indeterminación 0/0',
+       html:`<p>Calcular: $\\lim_{x \\to 2} \\frac{x^2-4}{x-2}$</p>
+       <div class="example-step">
+         <div class="example-step-label">Paso 1: Intentar sustitución directa</div>
+         <div class="math-display">$$\\frac{4-4}{2-2} = \\frac{0}{0} \\quad \\text{(indeterminado)}$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 2: Factorizar el numerador</div>
+         <div class="math-display">$$\\frac{(x-2)(x+2)}{x-2}$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 3: Cancelar (x-2)</div>
+         <div class="math-display">$$\\lim_{x \\to 2} (x+2) = 4$$</div>
+       </div>`},
+      {type:'formal', title:'⚡ Regla de L\'Hôpital',
+       html:`<p>Si tienes una indeterminación tipo $\\frac{0}{0}$ o $\\frac{\\infty}{\\infty}$:</p>
+       <div class="math-display">$$\\lim_{x \\to a} \\frac{f(x)}{g(x)} = \\lim_{x \\to a} \\frac{f'(x)}{g'(x)}$$</div>
+       <p>Es decir, deriva el numerador y el denominador <em>por separado</em>, luego intenta de nuevo el límite.</p>`},
+    ]
+  },
+  {
+    id:'derivs', num:'3', title:'Derivadas',
+    blocks:[
+      {type:'intuition', title:'💡 ¿Qué es una derivada?',
+       html:`<p>La <strong>derivada</strong> mide qué tan rápido cambia una función en un instante específico. Es la <em>velocidad instantánea</em> del cambio.</p>
+       <p>Cuando vas en auto y miras el velocímetro, ese número (km/h en este instante) es una derivada: te dice qué tan rápido está cambiando tu posición <em>justo ahora</em>.</p>
+       <p>Geométricamente, la derivada en un punto es la <strong>pendiente de la línea tangente</strong> a la curva en ese punto.</p>`},
+      {type:'formal', title:'📐 Definición formal (por límite)',
+       html:`<div class="math-display">$$f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}$$</div>
+       <p>Esto es el "cociente diferencial": la pendiente entre dos puntos muy cercanos, llevada al límite cuando la distancia tiende a cero.</p>`},
+      {type:'formal', title:'📐 Reglas de derivación esenciales',
+       html:`<div class="math-display">$$\\frac{d}{dx}[x^n] = n \\cdot x^{n-1} \\quad \\text{(Potencia)}$$</div>
+       <div class="math-display">$$\\frac{d}{dx}[c] = 0 \\quad \\text{(Constante)}$$</div>
+       <div class="math-display">$$\\frac{d}{dx}[f \\cdot g] = f' \\cdot g + f \\cdot g' \\quad \\text{(Producto)}$$</div>
+       <div class="math-display">$$\\frac{d}{dx}\\left[\\frac{f}{g}\\right] = \\frac{f' \\cdot g - f \\cdot g'}{g^2} \\quad \\text{(Cociente)}$$</div>
+       <div class="math-display">$$\\frac{d}{dx}[f(g(x))] = f'(g(x)) \\cdot g'(x) \\quad \\text{(Cadena)}$$</div>`},
+      {type:'example', title:'✏️ Ejemplo: derivada por regla de la potencia',
+       html:`<p>Derivar: $f(x) = 5x^3 - 2x + 7$</p>
+       <div class="example-step">
+         <div class="example-step-label">Paso 1: aplicar potencia a cada término</div>
+         <div class="math-display">$$\\frac{d}{dx}[5x^3] = 5 \\cdot 3x^2 = 15x^2$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 2: derivada de -2x es -2</div>
+         <div class="math-display">$$\\frac{d}{dx}[-2x] = -2$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 3: derivada de constante 7 es 0</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Resultado</div>
+         <div class="math-display">$$f'(x) = 15x^2 - 2$$</div>
+       </div>`},
+      {type:'application', title:'🌍 Aplicaciones: máximos y mínimos',
+       html:`<p>Una función alcanza un <strong>máximo o mínimo local</strong> donde su derivada es cero: $f'(x) = 0$.</p>
+       <p>Para distinguir:</p>
+       <p>• Si $f''(x) > 0$ → es un <strong>mínimo</strong> (la curva abre hacia arriba).<br>
+       • Si $f''(x) < 0$ → es un <strong>máximo</strong> (la curva abre hacia abajo).<br>
+       • Si $f''(x) = 0$ → puede ser un <strong>punto de inflexión</strong>.</p>`},
+    ]
+  },
+  {
+    id:'integrals', num:'4', title:'Integrales',
+    blocks:[
+      {type:'intuition', title:'💡 ¿Qué es una integral?',
+       html:`<p>La <strong>integral</strong> mide <em>acumulación</em>. Si la derivada te dice qué tan rápido cambia algo, la integral te dice cuánto se ha acumulado en total.</p>
+       <p>Geométricamente, la integral definida calcula el <strong>área bajo una curva</strong> entre dos puntos.</p>
+       <p>Imagina la velocidad de un auto en cada instante. La integral de esa velocidad es la <em>distancia total recorrida</em>.</p>`},
+      {type:'formal', title:'📐 Integral indefinida vs definida',
+       html:`<p><strong>Integral indefinida</strong> (antiderivada):</p>
+       <div class="math-display">$$\\int f(x)\\, dx = F(x) + C$$</div>
+       <p>Donde F'(x) = f(x). La <strong>C</strong> es la constante de integración (porque hay infinitas funciones con la misma derivada).</p>
+       <p><strong>Integral definida</strong> (área):</p>
+       <div class="math-display">$$\\int_a^b f(x)\\, dx = F(b) - F(a)$$</div>`},
+      {type:'formal', title:'📐 Reglas básicas de integración',
+       html:`<div class="math-display">$$\\int x^n\\, dx = \\frac{x^{n+1}}{n+1} + C, \\quad n \\neq -1$$</div>
+       <div class="math-display">$$\\int e^x\\, dx = e^x + C$$</div>
+       <div class="math-display">$$\\int \\frac{1}{x}\\, dx = \\ln|x| + C$$</div>
+       <div class="math-display">$$\\int \\sin(x)\\, dx = -\\cos(x) + C$$</div>
+       <div class="math-display">$$\\int \\cos(x)\\, dx = \\sin(x) + C$$</div>`},
+      {type:'example', title:'✏️ Ejemplo resuelto',
+       html:`<p>Calcular: $\\int (3x^2 + 4x - 5)\\, dx$</p>
+       <div class="example-step">
+         <div class="example-step-label">Paso 1: integrar término a término</div>
+         <div class="math-display">$$\\int 3x^2\\, dx = 3 \\cdot \\frac{x^3}{3} = x^3$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 2</div>
+         <div class="math-display">$$\\int 4x\\, dx = 4 \\cdot \\frac{x^2}{2} = 2x^2$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 3</div>
+         <div class="math-display">$$\\int -5\\, dx = -5x$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Resultado (no olvides + C)</div>
+         <div class="math-display">$$\\int (3x^2+4x-5)\\, dx = x^3 + 2x^2 - 5x + C$$</div>
+       </div>`},
+    ]
+  },
+  {
+    id:'tfc', num:'5', title:'Teorema Fundamental del Cálculo',
+    blocks:[
+      {type:'intuition', title:'💡 La conexión más bella de las matemáticas',
+       html:`<p>El <strong>Teorema Fundamental del Cálculo (TFC)</strong> demuestra algo asombroso: <strong>la derivada y la integral son operaciones inversas</strong>.</p>
+       <p>Es como descubrir que la suma y la resta son inversas, pero a un nivel mucho más profundo. Este teorema conecta los dos pilares del cálculo en una sola idea.</p>`},
+      {type:'formal', title:'📐 Primera parte del TFC',
+       html:`<p>Si F(x) es la integral de f desde a hasta x:</p>
+       <div class="math-display">$$F(x) = \\int_a^x f(t)\\, dt$$</div>
+       <p>Entonces F'(x) = f(x). Es decir: <strong>derivar una integral te devuelve la función original</strong>.</p>`},
+      {type:'formal', title:'📐 Segunda parte del TFC',
+       html:`<p>Si F es cualquier antiderivada de f (es decir, F'(x) = f(x)):</p>
+       <div class="math-display">$$\\int_a^b f(x)\\, dx = F(b) - F(a)$$</div>
+       <p>Esto nos da una forma <em>fácil</em> de calcular áreas: solo necesitas encontrar una antiderivada y evaluarla en los extremos.</p>`},
+      {type:'example', title:'✏️ Ejemplo resuelto',
+       html:`<p>Calcular: $\\int_0^2 x^2\\, dx$ (área bajo y=x² entre 0 y 2)</p>
+       <div class="example-step">
+         <div class="example-step-label">Paso 1: encontrar antiderivada</div>
+         <div class="math-display">$$F(x) = \\frac{x^3}{3}$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 2: aplicar TFC parte 2</div>
+         <div class="math-display">$$F(2) - F(0) = \\frac{8}{3} - 0 = \\frac{8}{3}$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Resultado</div>
+         <div class="math-display">$$\\int_0^2 x^2\\, dx = \\frac{8}{3} \\approx 2.667$$</div>
+       </div>`},
+    ]
+  },
+  {
+    id:'odes', num:'6', title:'Ecuaciones diferenciales',
+    blocks:[
+      {type:'intuition', title:'💡 ¿Qué son las EDOs?',
+       html:`<p>Una <strong>ecuación diferencial</strong> es una ecuación que involucra una función desconocida y sus derivadas.</p>
+       <p>Donde una ecuación normal te pide encontrar un <em>número</em>, una EDO te pide encontrar una <em>función</em>.</p>
+       <p>Las EDOs describen casi todo en la naturaleza: el movimiento de planetas, la propagación de epidemias, el crecimiento de poblaciones, el enfriamiento de objetos, etc.</p>`},
+      {type:'formal', title:'📐 EDO de primer orden separable',
+       html:`<p>Una EDO es <strong>separable</strong> si puedes escribirla como:</p>
+       <div class="math-display">$$\\frac{dy}{dx} = g(x) \\cdot h(y)$$</div>
+       <p><strong>Método</strong>: separar variables y luego integrar ambos lados:</p>
+       <div class="math-display">$$\\int \\frac{dy}{h(y)} = \\int g(x)\\, dx$$</div>`},
+      {type:'example', title:'✏️ Ejemplo: crecimiento exponencial',
+       html:`<p>Resolver: $\\frac{dy}{dx} = ky$ (donde k es constante, modela crecimiento poblacional)</p>
+       <div class="example-step">
+         <div class="example-step-label">Paso 1: separar variables</div>
+         <div class="math-display">$$\\frac{dy}{y} = k\\, dx$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 2: integrar ambos lados</div>
+         <div class="math-display">$$\\ln|y| = kx + C_1$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Paso 3: aplicar exponencial</div>
+         <div class="math-display">$$y = e^{kx + C_1} = C \\cdot e^{kx}$$</div>
+       </div>
+       <div class="example-step">
+         <div class="example-step-label">Resultado</div>
+         <p>La solución general es $y = C \\cdot e^{kx}$, la famosa función exponencial.</p>
+       </div>`},
+      {type:'application', title:'🌍 Aplicaciones reales',
+       html:`<p>• <strong>Crecimiento poblacional</strong>: dN/dt = kN<br>
+       • <strong>Decaimiento radiactivo</strong>: dN/dt = -λN<br>
+       • <strong>Enfriamiento de Newton</strong>: dT/dt = -k(T - T<sub>amb</sub>)<br>
+       • <strong>Movimiento con resistencia del aire</strong><br>
+       • <strong>Circuitos RC y RL</strong></p>`},
+    ]
+  },
+];
+
+// ════════════════════════════════════════════════
+//  EJEMPLOS PARA EL RESOLVER
+// ════════════════════════════════════════════════
+const SOLVER_EXAMPLES = {
+  'evaluate': [{fn:'x^2+3*x',x:'2'},{fn:'sin(x)',x:'pi/2'},{fn:'e^x',x:'1'}],
+  'domain': [{fn:'sqrt(x-2)'},{fn:'1/(x-3)'},{fn:'ln(x)'}],
+  'parity': [{fn:'x^2'},{fn:'x^3'},{fn:'sin(x)'},{fn:'cos(x)'}],
+  'compose': [{fn:'x^2',g:'x+1'},{fn:'sin(x)',g:'2*x'}],
+  'limit': [{fn:'(x^2-4)/(x-2)',x:'2'},{fn:'sin(x)/x',x:'0'},{fn:'(x^2-1)/(x-1)',x:'1'}],
+  'limit-inf': [{fn:'1/x'},{fn:'(2*x+1)/(x-3)'},{fn:'x^2/(x^2+1)'}],
+  'limit-lateral': [{fn:'1/x',x:'0'},{fn:'abs(x)/x',x:'0'}],
+  'continuity': [{fn:'x^2',x:'1'},{fn:'1/x',x:'0'}],
+  'derivative': [{fn:'x^3+2*x^2-x+5'},{fn:'sin(x)*x'},{fn:'e^x*cos(x)'},{fn:'ln(x^2+1)'}],
+  'derivative-def': [{fn:'x^2'},{fn:'2*x+1'}],
+  'derivative-2': [{fn:'x^4'},{fn:'sin(x)'},{fn:'e^x'}],
+  'tangent-line': [{fn:'x^2',x:'1'},{fn:'sin(x)',x:'0'}],
+  'extrema': [{fn:'x^2-4*x+3'},{fn:'x^3-3*x'}],
+  'integral': [{fn:'x^2'},{fn:'sin(x)'},{fn:'3*x^2+2*x'},{fn:'e^x'}],
+  'integral-def': [{fn:'x^2',x:'0',b:'2'},{fn:'sin(x)',x:'0',b:'pi'}],
+  'area': [{fn:'x^2',x:'0',b:'3'},{fn:'4-x^2',x:'-2',b:'2'}],
+  'tfc': [{fn:'2*x',x:'0',b:'3'},{fn:'cos(x)',x:'0',b:'pi/2'}],
+  'ode-separable': [{fn:'y',x:'x'},{fn:'k*y',x:'1'}],
+  'euler': [{fn:'x+y',x:'0',b:'1',y0:'1'}],
+};
+
+// ════════════════════════════════════════════════
+//  SOLVERS PASO A PASO
+// ════════════════════════════════════════════════
+const Solvers = {
+
+  // Funciones básicas ─────────────────────
+  evaluate(fnStr, xVal){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    const xParsed=parseToFunction(xVal).fn(0);
+    const tex=nodeToLatex(node);
+    steps.push({
+      title:'1. Función original',
+      math:'f(x) = '+tex,
+      explain:'Tenemos la función a evaluar.',
+    });
+    steps.push({
+      title:`2. Sustituir x = ${xVal}`,
+      math:`f(${xVal}) = ${tex.replace(/x/g,`(${xVal})`)}`,
+      explain:`Reemplazamos cada x por ${xVal} en la expresión.`,
+    });
+    const result=fn(xParsed);
+    steps.push({
+      title:'3. Calcular',
+      math:`f(${xVal}) = ${result.toFixed(6).replace(/\.?0+$/,'')}`,
+      explain:`Evaluamos la operación numérica.`,
+    });
+    return {steps, finalAnswer:`f(${xVal}) = ${result.toFixed(6).replace(/\.?0+$/,'')}`};
+  },
+
+  domain(fnStr){
+    const steps=[];
+    const {node}=parseToFunction(fnStr);
+    const tex=nodeToLatex(node);
+    steps.push({
+      title:'1. Función',
+      math:'f(x) = '+tex,
+      explain:'Buscamos los valores válidos de x.',
+    });
+    // Análisis heurístico
+    const s=fnStr.toLowerCase();
+    let restrictions=[], domain='\\mathbb{R}';
+    if(s.includes('sqrt')) restrictions.push('La expresión bajo √ debe ser ≥ 0.');
+    if(s.includes('ln') || s.includes('log')) restrictions.push('El argumento de ln/log debe ser > 0.');
+    if(s.includes('/')) restrictions.push('El denominador no puede ser 0.');
+    if(s.includes('tan')) restrictions.push('tan(x) no está definida en x = π/2 + nπ.');
+    if(s.includes('asin') || s.includes('acos')) restrictions.push('arcsin/arccos requieren -1 ≤ argumento ≤ 1.');
+
+    if(restrictions.length===0){
+      steps.push({
+        title:'2. Análisis',
+        math:'\\text{Dom}(f) = \\mathbb{R}',
+        explain:'Es una función polinómica o similar. Está definida para todos los números reales.',
+      });
+      return {steps, finalAnswer:'Dom(f) = ℝ  (todos los reales)'};
+    }
+    steps.push({
+      title:'2. Restricciones identificadas',
+      math:'',
+      explain:restrictions.map(r=>'• '+r).join('<br>'),
+    });
+    steps.push({
+      title:'3. Conclusión',
+      math:'',
+      explain:'Aplica estas restricciones a tu función específica. Para casos comunes: <br>'+
+              '<strong>√(x-a):</strong> Dom = [a, ∞)<br>'+
+              '<strong>ln(x):</strong> Dom = (0, ∞)<br>'+
+              '<strong>1/(x-a):</strong> Dom = ℝ \\ {a}',
+    });
+    return {steps, finalAnswer:'Aplica las restricciones identificadas'};
+  },
+
+  parity(fnStr){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    const tex=nodeToLatex(node);
+    steps.push({title:'1. Función', math:'f(x) = '+tex, explain:'Para clasificar la paridad evaluamos f(-x).'});
+
+    // Test numérico con varios valores
+    const testVals=[0.5, 1, 1.5, 2, 2.7];
+    let par=true, impar=true;
+    for(const xt of testVals){
+      const fx=fn(xt), fmx=fn(-xt);
+      if(isNaN(fx)||isNaN(fmx)) continue;
+      if(Math.abs(fx-fmx)>1e-7) par=false;
+      if(Math.abs(fx+fmx)>1e-7) impar=false;
+    }
+    steps.push({
+      title:'2. Calcular f(-x) numéricamente y comparar',
+      math:'',
+      explain:`Se evaluó f(x) y f(-x) en múltiples puntos:<br>
+        • Si f(-x) = f(x) → <strong>par</strong> (simetría respecto al eje Y)<br>
+        • Si f(-x) = -f(x) → <strong>impar</strong> (simetría respecto al origen)<br>
+        • De otro modo → no es par ni impar`,
+    });
+    let result;
+    if(par) result='La función es PAR. f(-x) = f(x)';
+    else if(impar) result='La función es IMPAR. f(-x) = -f(x)';
+    else result='La función NO es par ni impar';
+    steps.push({title:'3. Conclusión', math:'', explain:`<strong>${result}</strong>`});
+    return {steps, finalAnswer:result};
+  },
+
+  compose(fStr, gStr){
+    const steps=[];
+    const {node:fNode}=parseToFunction(fStr);
+    const {node:gNode}=parseToFunction(gStr);
+    steps.push({title:'1. Las funciones', math:`f(x) = ${nodeToLatex(fNode)} \\\\[6pt] g(x) = ${nodeToLatex(gNode)}`, explain:'Vamos a calcular f(g(x)): aplicamos primero g, luego f.'});
+    // Sustituir x por g en f
+    const gTex=nodeToLatex(gNode);
+    const fTex=nodeToLatex(fNode);
+    steps.push({title:'2. Sustituir x por g(x) en f', math:`f(g(x)) = ${fTex.replace(/(?<![a-zA-Z\\])x(?![a-zA-Z])/g, `\\left(${gTex}\\right)`)}`, explain:'Reemplazamos cada x de f(x) por la expresión completa de g(x).'});
+    return {steps, finalAnswer:'Sustitución completa realizada'};
+  },
+
+  // Límites ─────────────────────
+  limit(fnStr, x0Str){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    const x0=parseToFunction(x0Str).fn(0);
+    const tex=nodeToLatex(node);
+    steps.push({title:`1. Límite a calcular`, math:`\\lim_{x \\to ${x0Str}} ${tex}`, explain:'Aplicaremos sustitución directa y verificaremos si hay indeterminación.'});
+    // Intento directo
+    const direct=fn(x0);
+    if(isFinite(direct) && !isNaN(direct)){
+      steps.push({title:'2. Sustitución directa', math:`f(${x0Str}) = ${direct.toFixed(6).replace(/\.?0+$/,'')}`, explain:'La función es continua en este punto, podemos sustituir directamente.'});
+      return {steps, finalAnswer:`Límite = ${direct.toFixed(6).replace(/\.?0+$/,'')}`};
+    }
+    // Aproximación numérica por izquierda y derecha
+    const left=fn(x0-1e-6), right=fn(x0+1e-6);
+    steps.push({title:'2. Sustitución directa da indeterminación', math:'', explain:'Aplicamos análisis numérico aproximándonos por izquierda y derecha.'});
+    steps.push({title:'3. Aproximación numérica', math:`\\lim_{x \\to ${x0Str}^-} \\approx ${left.toFixed(6)} \\\\[4pt] \\lim_{x \\to ${x0Str}^+} \\approx ${right.toFixed(6)}`, explain:'Evaluamos muy cerca de x = '+x0Str+' por ambos lados.'});
+    if(Math.abs(left-right)<1e-3 && isFinite(left)){
+      steps.push({title:'4. Conclusión', math:`\\lim = ${((left+right)/2).toFixed(4)}`, explain:'Los límites laterales coinciden — el límite existe.'});
+      return {steps, finalAnswer:`Límite ≈ ${((left+right)/2).toFixed(4)}`};
+    }
+    steps.push({title:'4. Resultado', math:'', explain:'Los límites laterales son diferentes — el límite no existe en este punto, o requiere L\'Hôpital. Considera factorizar o aplicar L\'Hôpital: derivar numerador y denominador.'});
+    return {steps, finalAnswer:'Indeterminación — usar L\'Hôpital o factorización'};
+  },
+
+  limitInf(fnStr){
+    const steps=[];
+    const {fn, node}=parseToFunction(fnStr);
+    const tex=nodeToLatex(node);
+    steps.push({title:'1. Límite al infinito', math:`\\lim_{x \\to \\infty} ${tex}`, explain:'Evaluamos en valores muy grandes de x.'});
+    const big=[100, 1000, 1e5, 1e8];
+    const vals=big.map(x=>fn(x));
+    const rows=big.map((x,i)=>`x = 10^{${Math.log10(x)}} \\Rightarrow f \\approx ${isFinite(vals[i])?vals[i].toFixed(4):'∞'}`).join('\\\\[3pt]');
+    steps.push({title:'2. Evaluación numérica', math:rows, explain:'Vemos hacia dónde tiende la función al crecer x.'});
+    const last=vals[vals.length-1];
+    let conclusion;
+    if(!isFinite(last)) conclusion = last>0?'+∞':'-∞';
+    else if(Math.abs(last)<0.001) conclusion='0';
+    else conclusion=last.toFixed(4);
+    steps.push({title:'3. Conclusión', math:`\\lim_{x \\to \\infty} f(x) = ${conclusion}`, explain:'La función tiende a este valor cuando x crece sin límite.'});
+    return {steps, finalAnswer:`Límite = ${conclusion}`};
+  },
+
+  limitLateral(fnStr, x0Str){
+    const steps=[];
+    const {fn, node}=parseToFunction(fnStr);
+    const x0=parseToFunction(x0Str).fn(0);
+    steps.push({title:'1. Función', math:'f(x) = '+nodeToLatex(node), explain:`Calcularemos los límites laterales en x = ${x0Str}.`});
+    const left=fn(x0-1e-7), right=fn(x0+1e-7);
+    steps.push({title:'2. Límite por la izquierda', math:`\\lim_{x \\to ${x0Str}^-} f(x) \\approx ${isFinite(left)?left.toFixed(6):(left>0?'+∞':'-∞')}`, explain:'Nos acercamos a '+x0Str+' desde valores menores.'});
+    steps.push({title:'3. Límite por la derecha', math:`\\lim_{x \\to ${x0Str}^+} f(x) \\approx ${isFinite(right)?right.toFixed(6):(right>0?'+∞':'-∞')}`, explain:'Nos acercamos a '+x0Str+' desde valores mayores.'});
+    const exists=Math.abs(left-right)<1e-3 && isFinite(left) && isFinite(right);
+    steps.push({title:'4. Conclusión', math:'', explain:exists ? `Los límites laterales coinciden. <strong>El límite existe y vale ${((left+right)/2).toFixed(4)}</strong>.` : 'Los límites laterales son diferentes (o infinitos). <strong>El límite no existe</strong> en este punto.'});
+    return {steps, finalAnswer:exists?`Límite = ${((left+right)/2).toFixed(4)}`:'No existe'};
+  },
+
+  continuity(fnStr, x0Str){
+    const steps=[];
+    const {fn, node}=parseToFunction(fnStr);
+    const x0=parseToFunction(x0Str).fn(0);
+    steps.push({title:'1. Función a analizar', math:'f(x) = '+nodeToLatex(node), explain:`Verificaremos continuidad en x = ${x0Str}. Una función es continua si: (1) f(${x0Str}) existe, (2) el límite existe, (3) ambos son iguales.`});
+    const val=fn(x0);
+    const left=fn(x0-1e-7), right=fn(x0+1e-7);
+    steps.push({title:`2. ¿Existe f(${x0Str})?`, math:`f(${x0Str}) = ${isFinite(val)&&!isNaN(val)?val.toFixed(4):'no definido'}`, explain:isFinite(val)&&!isNaN(val)?'✓ La función está definida en el punto.':'✗ La función NO está definida — no es continua aquí.'});
+    steps.push({title:'3. ¿Existe el límite?', math:`\\lim_{x \\to ${x0Str}^-} \\approx ${isFinite(left)?left.toFixed(4):'∞'} \\\\[4pt] \\lim_{x \\to ${x0Str}^+} \\approx ${isFinite(right)?right.toFixed(4):'∞'}`, explain:Math.abs(left-right)<1e-3?'✓ Los límites laterales coinciden.':'✗ Los límites laterales difieren.'});
+    const continuous = isFinite(val) && !isNaN(val) && Math.abs(left-right)<1e-3 && Math.abs(val-(left+right)/2)<1e-3;
+    steps.push({title:'4. Conclusión', math:'', explain:continuous?'<strong>✓ La función es continua en este punto.</strong>':'<strong>✗ La función NO es continua en este punto.</strong>'});
+    return {steps, finalAnswer:continuous?'Continua':'No continua'};
+  },
+
+  // Derivadas ─────────────────────
+  derivative(fnStr){
+    const steps=[];
+    const {node}=parseToFunction(fnStr);
+    const tex=nodeToLatex(node);
+    steps.push({title:'1. Función original', math:'f(x) = '+tex, explain:'Aplicaremos las reglas de derivación para encontrar f\'(x).'});
+    const derivative=diff(node);
+    const simplified=simplifyFull(derivative);
+    steps.push({title:'2. Aplicar reglas de derivación', math:'f\'(x) = '+nodeToLatex(derivative), explain:'Aplicamos las reglas: <strong>potencia</strong>, <strong>suma</strong>, <strong>producto</strong>, <strong>cociente</strong> y <strong>cadena</strong> según corresponda.'});
+    steps.push({title:'3. Simplificar', math:'f\'(x) = '+nodeToLatex(simplified), explain:'Aplicamos identidades algebraicas para simplificar.'});
+    return {steps, finalAnswer:'f\'(x) = '+nodeToLatex(simplified), latex:true};
+  },
+
+  derivativeDef(fnStr){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    const tex=nodeToLatex(node);
+    steps.push({title:'1. Definición de derivada', math:`f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}`, explain:'Esta es la definición formal de derivada como límite del cociente diferencial.'});
+    steps.push({title:'2. Sustituir f(x+h) y f(x)', math:`f'(x) = \\lim_{h \\to 0} \\frac{(${tex.replace(/x/g,'(x+h)')}) - (${tex})}{h}`, explain:'Reemplazamos x por (x+h) en la función para obtener f(x+h).'});
+    // Calcular simbólicamente
+    const derivative=diff(node);
+    const simplified=simplifyFull(derivative);
+    steps.push({title:'3. Expandir, simplificar y tomar el límite', math:`f'(x) = ${nodeToLatex(simplified)}`, explain:'Después de expandir el numerador, cancelar términos y tomar h → 0, llegamos al resultado.'});
+    return {steps, finalAnswer:'f\'(x) = '+nodeToLatex(simplified)};
+  },
+
+  derivative2(fnStr){
+    const steps=[];
+    const {node}=parseToFunction(fnStr);
+    steps.push({title:'1. Función', math:'f(x) = '+nodeToLatex(node), explain:''});
+    const d1=simplifyFull(diff(node));
+    steps.push({title:'2. Primera derivada', math:'f\'(x) = '+nodeToLatex(d1), explain:'Aplicamos las reglas de derivación una vez.'});
+    const d2=simplifyFull(diff(d1));
+    steps.push({title:'3. Segunda derivada', math:'f\'\'(x) = '+nodeToLatex(d2), explain:'Derivamos f\'(x) nuevamente. Útil para concavidad y puntos de inflexión.'});
+    return {steps, finalAnswer:'f\'\'(x) = '+nodeToLatex(d2)};
+  },
+
+  tangentLine(fnStr, x0Str){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    const x0=parseToFunction(x0Str).fn(0);
+    steps.push({title:'1. Función', math:'f(x) = '+nodeToLatex(node), explain:`Buscamos la recta tangente a la curva en x = ${x0Str}.`});
+    const y0=fn(x0);
+    steps.push({title:'2. Calcular f('+x0Str+')', math:`f(${x0Str}) = ${y0.toFixed(4)}`, explain:'Este es el punto y por donde pasa la recta tangente.'});
+    const dNode=simplifyFull(diff(node));
+    const dFn=x=>evalNode(dNode,{x});
+    steps.push({title:'3. Calcular la derivada', math:'f\'(x) = '+nodeToLatex(dNode), explain:'La derivada nos da la pendiente en cualquier punto.'});
+    const m=dFn(x0);
+    steps.push({title:'4. Pendiente en x='+x0Str, math:`m = f'(${x0Str}) = ${m.toFixed(4)}`, explain:'Sustituimos x₀ en la derivada para obtener la pendiente m.'});
+    const b=y0-m*x0;
+    steps.push({title:'5. Ecuación de la recta', math:`y - ${y0.toFixed(3)} = ${m.toFixed(4)}(x - ${x0Str}) \\\\[4pt] y = ${m.toFixed(4)}x + ${b.toFixed(4)}`, explain:'Usamos la forma punto-pendiente y simplificamos.'});
+    return {steps, finalAnswer:`y = ${m.toFixed(4)}x + ${b.toFixed(4)}`};
+  },
+
+  extrema(fnStr){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    steps.push({title:'1. Función', math:'f(x) = '+nodeToLatex(node), explain:'Los máximos y mínimos locales ocurren donde f\'(x) = 0.'});
+    const dNode=simplifyFull(diff(node));
+    const dFn=x=>evalNode(dNode,{x});
+    steps.push({title:'2. Calcular la derivada', math:'f\'(x) = '+nodeToLatex(dNode), explain:''});
+    steps.push({title:'3. Resolver f\'(x) = 0', math:nodeToLatex(dNode)+' = 0', explain:'Buscamos los puntos críticos numéricamente.'});
+    // Búsqueda numérica de raíces
+    const roots=[];
+    for(let x=-10;x<10;x+=0.05){
+      const a=dFn(x), b=dFn(x+0.05);
+      if(!isNaN(a)&&!isNaN(b)&&a*b<0){
+        // Bisección refinada
+        let lo=x, hi=x+0.05;
+        for(let i=0;i<30;i++){
+          const mid=(lo+hi)/2;
+          if(dFn(mid)*dFn(lo)<0) hi=mid; else lo=mid;
+        }
+        const r=(lo+hi)/2;
+        if(!roots.some(rr=>Math.abs(rr-r)<0.01)) roots.push(r);
+      }
+    }
+    if(roots.length===0){
+      steps.push({title:'4. Sin puntos críticos', math:'', explain:'No se encontraron raíces de f\'(x) en [-10, 10]. La función puede ser monótona.'});
+      return {steps, finalAnswer:'No hay extremos en [-10, 10]'};
+    }
+    const d2Node=simplifyFull(diff(dNode));
+    const d2Fn=x=>evalNode(d2Node,{x});
+    let result='';
+    roots.forEach((r,i)=>{
+      const fxv=fn(r);
+      const fpp=d2Fn(r);
+      const type = fpp>0?'mínimo':fpp<0?'máximo':'punto de inflexión';
+      result+=`x ≈ ${r.toFixed(3)} → f(x) ≈ ${fxv.toFixed(3)} (${type})<br>`;
+    });
+    steps.push({title:'4. Clasificar con segunda derivada', math:'f\'\'(x) = '+nodeToLatex(d2Node), explain:'• f\'\'(x) > 0 → mínimo<br>• f\'\'(x) < 0 → máximo<br>• f\'\'(x) = 0 → posible punto de inflexión'});
+    steps.push({title:'5. Resultados', math:'', explain:result});
+    return {steps, finalAnswer:`${roots.length} punto(s) crítico(s) encontrado(s)`};
+  },
+
+  // Integrales ─────────────────────
+  integral(fnStr){
+    const steps=[];
+    const {node}=parseToFunction(fnStr);
+    const tex=nodeToLatex(node);
+    steps.push({title:'1. Integral a calcular', math:`\\int ${tex}\\, dx`, explain:'Buscamos la antiderivada F(x) tal que F\'(x) = f(x).'});
+    // Intentar antiderivada simbólica para casos comunes
+    const result=integrateSymbolic(node);
+    if(result){
+      steps.push({title:'2. Aplicar reglas de integración', math:`\\int ${tex}\\, dx = ${nodeToLatex(result)} + C`, explain:'Aplicamos: <strong>∫xⁿdx = xⁿ⁺¹/(n+1)</strong>, <strong>∫sin = -cos</strong>, <strong>∫cos = sin</strong>, <strong>∫eˣ = eˣ</strong>, <strong>∫1/x = ln|x|</strong>'});
+      steps.push({title:'3. Verificar derivando', math:`\\frac{d}{dx}\\left[${nodeToLatex(result)}\\right] = ${nodeToLatex(simplifyFull(diff(result)))}`, explain:'Si esto coincide con la función original, ¡la antiderivada es correcta!'});
+      return {steps, finalAnswer:`\\int ${tex}\\, dx = ${nodeToLatex(result)} + C`};
+    }
+    steps.push({title:'2. Integral no elemental', math:'', explain:'Esta integral no tiene antiderivada elemental simple. Puedes usar la <strong>integral definida</strong> con métodos numéricos (Simpson, trapecio).'});
+    return {steps, finalAnswer:'Integral no elemental'};
+  },
+
+  integralDef(fnStr, aStr, bStr){
+    const steps=[];
+    const {node, fn}=parseToFunction(fnStr);
+    const a=parseToFunction(aStr).fn(0);
+    const b=parseToFunction(bStr).fn(0);
+    const tex=nodeToLatex(node);
+    steps.push({title:'1. Integral definida', math:`\\int_{${aStr}}^{${bStr}} ${tex}\\, dx`, explain:'Calcularemos el área bajo la curva entre a y b usando el Teorema Fundamental del Cálculo.'});
+    const F=integrateSymbolic(node);
+    if(F){
+      const FF=x=>evalNode(F,{x});
+      const Fb=FF(b), Fa=FF(a);
+      steps.push({title:'2. Encontrar antiderivada F(x)', math:`F(x) = ${nodeToLatex(F)}`, explain:'Aplicamos las reglas de integración para encontrar F(x).'});
+      steps.push({title:'3. Aplicar TFC: F(b) - F(a)', math:`F(${bStr}) - F(${aStr}) = ${Fb.toFixed(4)} - (${Fa.toFixed(4)})`, explain:'Evaluamos la antiderivada en los extremos y restamos.'});
+      steps.push({title:'4. Resultado', math:`\\int_{${aStr}}^{${bStr}} ${tex}\\, dx = ${(Fb-Fa).toFixed(6).replace(/\.?0+$/,'')}`, explain:'Este es el valor exacto del área (puede ser negativo si la curva está bajo el eje X).'});
+      return {steps, finalAnswer:`Área = ${(Fb-Fa).toFixed(4)}`};
+    }
+    // Numérico Simpson
+    const n=100;
+    const h=(b-a)/n;
+    let sum=fn(a)+fn(b);
+    for(let i=1;i<n;i++) sum += (i%2===0?2:4)*fn(a+i*h);
+    const result=sum*h/3;
+    steps.push({title:'2. Método numérico (Simpson)', math:'', explain:'Esta integral requiere métodos numéricos. Usamos la regla de Simpson con 100 subdivisiones.'});
+    steps.push({title:'3. Resultado aproximado', math:`\\int_{${aStr}}^{${bStr}} ${tex}\\, dx \\approx ${result.toFixed(6)}`, explain:'Aproximación numérica con alta precisión.'});
+    return {steps, finalAnswer:`Área ≈ ${result.toFixed(4)}`};
+  },
+
+  // TFC ─────────────────────
+  tfc(fnStr, aStr, bStr){
+    const r=this.integralDef(fnStr,aStr,bStr);
+    r.steps.unshift({title:'🎯 Aplicando el Teorema Fundamental del Cálculo', math:'\\int_a^b f(x)\\, dx = F(b) - F(a)', explain:'El TFC nos dice que para calcular una integral definida, basta con encontrar una antiderivada F y evaluar en los extremos.'});
+    return r;
+  },
+
+  // EDOs ─────────────────────
+  odeSeparable(rhsStr){
+    const steps=[];
+    steps.push({title:'1. Ecuación diferencial', math:`\\frac{dy}{dx} = ${rhsStr}`, explain:'Una EDO de primer orden. Intentaremos separar variables.'});
+    steps.push({title:'2. Separar variables', math:'\\frac{dy}{h(y)} = g(x)\\, dx', explain:'Llevamos todas las y al lado izquierdo y todas las x al lado derecho.'});
+    steps.push({title:'3. Integrar ambos lados', math:'\\int \\frac{dy}{h(y)} = \\int g(x)\\, dx + C', explain:'Aplicamos integrales a cada lado. No olvides la constante C.'});
+    steps.push({title:'4. Despejar y', math:'y = \\text{función de }(x, C)', explain:'Resuelve para y. Si tienes una condición inicial y(x₀) = y₀, usa esa información para encontrar C.'});
+    steps.push({title:'5. Ejemplo: dy/dx = ky', math:'\\frac{dy}{y} = k\\,dx \\Rightarrow \\ln|y| = kx + C_1 \\Rightarrow y = Ce^{kx}', explain:'Esta es la famosa solución de crecimiento/decaimiento exponencial.'});
+    return {steps, finalAnswer:'Procedimiento general — adapta a tu EDO específica'};
+  },
+
+  euler(rhsStr, x0Str, xfStr, y0Str){
+    const steps=[];
+    const {fn:rhsFn}=parseToFunctionXY(rhsStr);
+    const x0=parseToFunction(x0Str).fn(0);
+    const xf=parseToFunction(xfStr).fn(0);
+    const y0=parseToFunction(y0Str).fn(0);
+    const n=20;
+    const h=(xf-x0)/n;
+    steps.push({title:'1. Problema de valor inicial', math:`\\frac{dy}{dx} = ${rhsStr}, \\quad y(${x0Str}) = ${y0Str}`, explain:`Aproximaremos la solución desde x=${x0Str} hasta x=${xfStr} usando el método de Euler.`});
+    steps.push({title:'2. Método de Euler', math:'y_{n+1} = y_n + h \\cdot f(x_n, y_n)', explain:`Avanzamos en pasos de h = ${h.toFixed(4)} (${n} pasos en total).`});
+    let x=x0, y=y0;
+    let tableRows=`\\begin{array}{c|c|c} n & x_n & y_n \\\\\\hline 0 & ${x.toFixed(3)} & ${y.toFixed(3)} \\\\`;
+    for(let i=1;i<=Math.min(n,10);i++){
+      y = y + h*rhsFn(x, y);
+      x = x + h;
+      tableRows += ` ${i} & ${x.toFixed(3)} & ${y.toFixed(3)} \\\\`;
+    }
+    // Complete remaining steps without showing
+    for(let i=11;i<=n;i++){
+      y = y + h*rhsFn(x, y);
+      x = x + h;
+    }
+    tableRows += '\\end{array}';
+    steps.push({title:'3. Iteraciones (primeras 10)', math:tableRows, explain:'Cada fila es un paso del método de Euler.'});
+    steps.push({title:`4. Solución aproximada en x = ${xfStr}`, math:`y(${xfStr}) \\approx ${y.toFixed(5)}`, explain:'Esta es la aproximación numérica de la solución en el punto final.'});
+    return {steps, finalAnswer:`y(${xfStr}) ≈ ${y.toFixed(4)}`};
+  },
+};
+
+// Antiderivada simbólica para casos comunes
+function integrateSymbolic(node){
+  // Constantes
+  if(node.type==='num') return mul(num(node.value), variable('x'));
+  if(node.type==='const' && node.name==='e') return mul({type:'const',name:'e'}, variable('x'));
+  // x → x²/2
+  if(node.type==='var' && node.name==='x') return div(pow(variable('x'),num(2)),num(2));
+  // x^n
+  if(node.type==='op' && node.op==='^' && node.left.type==='var' && node.left.name==='x' && node.right.type==='num'){
+    const n=node.right.value;
+    if(n===-1) return func('ln', func('abs', variable('x')));
+    return div(pow(variable('x'),num(n+1)), num(n+1));
+  }
+  // -f
+  if(node.type==='neg'){
+    const r=integrateSymbolic(node.arg);
+    return r ? neg(r) : null;
+  }
+  // f + g
+  if(node.type==='op' && (node.op==='+'||node.op==='-')){
+    const a=integrateSymbolic(node.left), b=integrateSymbolic(node.right);
+    if(!a||!b) return null;
+    return {type:'op', op:node.op, left:a, right:b};
+  }
+  // c·f
+  if(node.type==='op' && node.op==='*'){
+    if(node.left.type==='num'){
+      const r=integrateSymbolic(node.right); return r?mul(node.left,r):null;
+    }
+    if(node.right.type==='num'){
+      const r=integrateSymbolic(node.left); return r?mul(node.right,r):null;
+    }
+  }
+  // c/x → c·ln|x|
+  if(node.type==='op' && node.op==='/' && node.right.type==='var' && node.right.name==='x'){
+    return mul(node.left, func('ln', func('abs', variable('x'))));
+  }
+  // Funciones elementales con argumento x
+  if(node.type==='func' && node.arg.type==='var' && node.arg.name==='x'){
+    switch(node.name){
+      case 'sin': return neg(func('cos',variable('x')));
+      case 'cos': return func('sin',variable('x'));
+      case 'exp': return func('exp',variable('x'));
+      case 'ln': case 'log': return sub(mul(variable('x'), func('ln',variable('x'))), variable('x'));
+      case 'sqrt': return mul(div(num(2),num(3)), pow(variable('x'), num(1.5)));
+    }
+  }
+  // e^x
+  if(node.type==='op' && node.op==='^' && node.left.type==='const' && node.left.name==='e' && node.right.type==='var' && node.right.name==='x'){
+    return pow({type:'const',name:'e'}, variable('x'));
+  }
+  // e^(ax)
+  if(node.type==='op' && node.op==='^' && node.left.type==='const' && node.left.name==='e'){
+    const exp=node.right;
+    if(exp.type==='op' && exp.op==='*' && exp.left.type==='num' && exp.right.type==='var'){
+      return div(node, num(exp.left.value));
+    }
+  }
+  return null;
+}
+
+// Parser para funciones de dos variables (EDOs)
+function parseToFunctionXY(input){
+  const node=MathParser.parse(input);
+  return {node, fn:(x,y)=>evalNode(node, {x, y})};
+}
+
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let activeFns = new Set([FUNCTIONS[0].id]);
+let userEquations = []; // {id, mode, expr, color, fn, node}
+let userEqMode = 'explicit';
+let nextUserEqId = 1;
+const USER_COLORS = ['#fb7185','#fbbf24','#34d399','#60a5fa','#a78bfa','#f472b6','#22d3ee','#facc15'];
+let pinnedPoint = null; // {x, fnId} para fijar punto al hacer click
+let cursorActive = false;
+let showFn=true, showDer=false, showInt=false, showTan=false, showRie=false;
+let currentX=1, nRect=10;
+let score=0, challengeScore=0, qIndex=0, answered=false;
+let riemannAnimating=false;
+let shuffledQ=[];
+
+// View state (zoom/pan)
+let viewX=0, viewY=0, scale=55;
+const SCALE_MIN=10, SCALE_MAX=500;
+let isDragging=false, dragStart=null, viewAtDrag=null;
+let mouseMathX=0, mouseMathY=0;
+
+// ════════════════════════════════════════════════
+//  SPLASH
+// ════════════════════════════════════════════════
+(function buildParticles(){
+  const exprs=['dx','∫','d/dx','∂','lim','Δx→0','f′(x)','∑','eˣ','sin(x)','2x','xⁿ','∫f dx','F(b)−F(a)','cos(x)','ln(x)','∞','π','3x²','1/x'];
+  const container=document.getElementById('particles-bg');
+  for(let i=0;i<32;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.textContent=exprs[i%exprs.length];
+    p.style.cssText=`left:${Math.random()*100}%;font-size:${11+Math.random()*18}px;
+      animation-duration:${8+Math.random()*14}s;animation-delay:${-Math.random()*20}s;
+      color:${['rgba(124,58,237,.35)','rgba(6,182,212,.3)','rgba(245,158,11,.25)','rgba(236,72,153,.3)'][Math.floor(Math.random()*4)]};`;
+    container.appendChild(p);
+  }
+})();
+
+document.getElementById('btn-start').addEventListener('click',()=>{
+  document.getElementById('splash').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  initApp();
+});
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+function initApp(){
+  buildFnList();
+  buildAnatomy();
+  buildRules();
+  initChallenge();
+  initTabNav();
+  initBottomTabs();
+  initToggles();
+  initZoomPan();
+  setTimeout(()=>{resizeCanvas();drawGraph();},80);
+}
+
+// ════════════════════════════════════════════════
+//  TAB NAV
+// ════════════════════════════════════════════════
+function initTabNav(){
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab==='explorer') setTimeout(()=>{resizeCanvas();drawGraph();},50);
+    });
+  });
+}
+
+function initBottomTabs(){
+  document.querySelectorAll('.btm-tab').forEach(t=>{
+    t.addEventListener('click',()=>{
+      document.querySelectorAll('.btm-tab').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.btm-panel').forEach(p=>p.classList.remove('active'));
+      t.classList.add('active');
+      document.getElementById('btm-'+t.dataset.btm).classList.add('active');
+    });
+  });
+}
+
+// ════════════════════════════════════════════════
+//  FUNCTION LIST
+// ════════════════════════════════════════════════
+function buildFnList(){
+  const list=document.getElementById('fn-list');
+  FUNCTIONS.forEach(fn=>{
+    const card=document.createElement('div');
+    card.className='fn-card'+(activeFns.has(fn.id)?' active-fn':'');
+    card.style.setProperty('--fn-color',fn.color);
+    card.dataset.id=fn.id;
+    card.innerHTML=`
+      <div class="fn-card-head">
+        <div class="fn-card-name">${fn.name}</div>
+        <div class="fn-badge">✓</div>
+      </div>
+      <div class="fn-card-expr">${fn.expr}</div>
+      <div class="fn-card-der">${fn.derExpr}</div>
+      <div class="fn-card-story">${fn.story}</div>
+      <div class="fn-card-world">🌎 ${fn.world}</div>`;
+    card.addEventListener('click',()=>toggleFn(fn.id));
+    list.appendChild(card);
+  });
+}
+
+function toggleFn(id){
+  if(activeFns.has(id)) activeFns.delete(id);
+  else activeFns.add(id);
+  document.querySelectorAll('.fn-card').forEach(c=>{
+    c.classList.toggle('active-fn', activeFns.has(c.dataset.id));
+  });
+  updateLegend();
+  updateInfo();
+  drawGraph();
+}
+
+// ════════════════════════════════════════════════
+//  LEGEND
+// ════════════════════════════════════════════════
+function updateLegend(){
+  const legend=document.getElementById('graph-legend');
+  legend.innerHTML='';
+  FUNCTIONS.filter(f=>activeFns.has(f.id)).forEach(fn=>{
+    const item=document.createElement('div');
+    item.className='legend-item-graph';
+    item.innerHTML=`<div class="legend-dot-graph" style="background:${fn.color}"></div><span>${fn.name}</span>`;
+    legend.appendChild(item);
+  });
+  userEquations.forEach(ueq=>{
+    const item=document.createElement('div');
+    item.className='legend-item-graph';
+    const label = ueq.mode==='explicit' ? `y = ${ueq.expr}` : `${ueq.expr} = 0`;
+    item.innerHTML=`<div class="legend-dot-graph" style="background:${ueq.color}"></div><span style="font-family:'Courier New',monospace;font-size:.7rem;">${label}</span>`;
+    legend.appendChild(item);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  INFO PANEL
+// ════════════════════════════════════════════════
+function updateInfo(){
+  const x=currentX;
+  const container=document.getElementById('info-container');
+  const fns=FUNCTIONS.filter(f=>activeFns.has(f.id));
+  if(fns.length===0){ container.innerHTML='<p style="color:var(--text-dim);font-size:.85rem;">Selecciona al menos una función.</p>'; return; }
+  if(fns.length===1){
+    const fn=fns[0];
+    const fv=fn.fn(x), dfv=fn.dfn(x), ifv=fn.ifn?fn.ifn(x):NaN;
+    container.innerHTML=`
+      <div class="info-row">
+        <div class="info-card"><div class="info-card-label">f(x)</div>
+          <div class="info-card-value" style="color:${fn.color}">${isNaN(fv)?'—':fv.toFixed(5)}</div>
+          <div class="info-card-sub">Valor de la función en x = ${x.toFixed(2)}</div></div>
+        <div class="info-card"><div class="info-card-label">f′(x) Derivada</div>
+          <div class="info-card-value" style="color:var(--cyan)">${isNaN(dfv)?'—':dfv.toFixed(5)}</div>
+          <div class="info-card-sub">Pendiente de la tangente</div></div>
+        <div class="info-card"><div class="info-card-label">F(x) Antiderivada</div>
+          <div class="info-card-value" style="color:var(--amber)">${isNaN(ifv)?'—':ifv.toFixed(5)}</div>
+          <div class="info-card-sub">Valor acumulado</div></div>
+        <div class="info-card"><div class="info-card-label">Interpretación</div>
+          <div class="info-card-value" style="font-size:.75rem;font-family:sans-serif;color:var(--text-dim)">${fn.interp(x)}</div></div>
+      </div>`;
+  } else {
+    // Multi-function table
+    let rows=fns.map(fn=>{
+      const fv=fn.fn(x), dfv=fn.dfn(x);
+      return `<tr>
+        <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${fn.color};margin-right:6px;"></span>${fn.name.split(' ')[1]||fn.name}</td>
+        <td style="color:${fn.color}">${isNaN(fv)?'—':fv.toFixed(4)}</td>
+        <td style="color:var(--cyan)">${isNaN(dfv)?'—':dfv.toFixed(4)}</td>
+      </tr>`;
+    }).join('');
+    container.innerHTML=`
+      <table class="multi-info-table">
+        <thead><tr><th>Función</th><th>f(${x.toFixed(2)})</th><th>f′(${x.toFixed(2)})</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+  // Coord readout
+  document.getElementById('x-label').textContent=x.toFixed(2);
+  // Riemann
+  if(showRie && fns.length>0){
+    const area=riemannSum(fns[0].fn, 0, x, nRect);
+    document.getElementById('riemann-area').textContent=area.toFixed(5);
+  }
+}
+
+function riemannSum(fn, a, b, n){
+  if(a>b)[a,b]=[b,a];
+  const dx=(b-a)/n; let sum=0;
+  for(let i=0;i<n;i++){ const xi=a+(i+.5)*dx; const y=fn(xi); if(!isNaN(y))sum+=y*dx; }
+  return sum;
+}
+
+// ════════════════════════════════════════════════
+//  CANVAS & GRAPH
+// ════════════════════════════════════════════════
+const canvas=document.getElementById('graph');
+const ctx=canvas.getContext('2d');
+
+function resizeCanvas(){
+  const wrap=document.getElementById('graph-wrap');
+  const r=wrap.getBoundingClientRect();
+  canvas.width=r.width;
+  canvas.height=r.height;
+}
+
+function toCanvas(x,y){
+  const cx=canvas.width/2, cy=canvas.height/2;
+  return [cx+(x-viewX)*scale, cy-(y-viewY)*scale];
+}
+function fromCanvas(px,py){
+  const cx=canvas.width/2, cy=canvas.height/2;
+  return [(px-cx)/scale+viewX, -(py-cy)/scale+viewY];
+}
+
+function drawGraph(){
+  if(!canvas.width||!canvas.height)return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawGrid();
+  const fns=FUNCTIONS.filter(f=>activeFns.has(f.id));
+  // Integral shading for all active fns
+  if(showInt) fns.forEach(fn=>drawIntegral(fn));
+  // Riemann
+  if(showRie && fns.length>0) drawRiemann(fns[0]);
+  // Curves (built-in)
+  if(showFn) fns.forEach(fn=>drawCurve(fn.fn, fn.color, 2.5));
+  // Derivatives
+  if(showDer) fns.forEach(fn=>drawCurve(fn.dfn, shiftHue(fn.color,.55), 2, [5,3]));
+  // Tangent
+  if(showTan) fns.forEach(fn=>drawTangent(fn));
+  // Points
+  fns.forEach(fn=>drawPoint(fn));
+
+  // User equations (explicit + implicit)
+  userEquations.forEach(ueq=>{
+    if(ueq.mode==='explicit'){
+      drawCurve(ueq.fn, ueq.color, 2.5, [3,2]);
+      drawPoint({fn:ueq.fn, color:ueq.color});
+    } else if(ueq.mode==='implicit'){
+      drawImplicit(ueq.fn, ueq.color);
+    }
+  });
+}
+
+// ════════ MARCHING SQUARES (curvas implícitas) ════════
+function drawImplicit(F, color){
+  const xMin=fromCanvas(0,0)[0], xMax=fromCanvas(canvas.width,0)[0];
+  const yMin=fromCanvas(0,canvas.height)[1], yMax=fromCanvas(0,0)[1];
+  const res=Math.min(160, Math.max(80, Math.floor(canvas.width/6)));
+  const dx=(xMax-xMin)/res, dy=(yMax-yMin)/res;
+  // Pre-calcular grid
+  const grid=[];
+  for(let i=0;i<=res;i++){
+    grid[i]=[];
+    for(let j=0;j<=res;j++){
+      const x=xMin+i*dx, y=yMin+j*dy;
+      let v;
+      try { v=F(x,y); } catch(e){ v=NaN; }
+      grid[i][j]=isFinite(v)?v:NaN;
+    }
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=2.2;
+  ctx.shadowColor=color;ctx.shadowBlur=6;
+  ctx.beginPath();
+  // Interpolate sign-change edges
+  const interp=(a,b)=> a/(a-b);
+  for(let i=0;i<res;i++){
+    for(let j=0;j<res;j++){
+      const a=grid[i][j], b=grid[i+1][j], c=grid[i+1][j+1], d=grid[i][j+1];
+      if(isNaN(a)||isNaN(b)||isNaN(c)||isNaN(d)) continue;
+      let idx=0;
+      if(a<0) idx|=1; if(b<0) idx|=2; if(c<0) idx|=4; if(d<0) idx|=8;
+      if(idx===0||idx===15) continue;
+      const x0=xMin+i*dx, y0=yMin+j*dy;
+      // Cuatro puntos de interpolación posibles
+      const pBottom = [x0 + interp(a,b)*dx, y0];
+      const pRight  = [x0 + dx, y0 + interp(b,c)*dy];
+      const pTop    = [x0 + interp(d,c)*dx, y0 + dy];
+      const pLeft   = [x0, y0 + interp(a,d)*dy];
+      const drawSeg=(p1,p2)=>{
+        const [c1x,c1y]=toCanvas(p1[0],p1[1]);
+        const [c2x,c2y]=toCanvas(p2[0],p2[1]);
+        ctx.moveTo(c1x,c1y); ctx.lineTo(c2x,c2y);
+      };
+      // Tabla marching squares (cases)
+      switch(idx){
+        case 1: case 14: drawSeg(pLeft,pBottom); break;
+        case 2: case 13: drawSeg(pBottom,pRight); break;
+        case 3: case 12: drawSeg(pLeft,pRight); break;
+        case 4: case 11: drawSeg(pRight,pTop); break;
+        case 5: drawSeg(pLeft,pTop); drawSeg(pBottom,pRight); break;
+        case 6: case 9: drawSeg(pBottom,pTop); break;
+        case 7: case 8: drawSeg(pLeft,pTop); break;
+        case 10: drawSeg(pLeft,pBottom); drawSeg(pRight,pTop); break;
+      }
+    }
+  }
+  ctx.stroke();
+  ctx.shadowBlur=0;
+}
+
+function shiftHue(hex, mix){
+  // Mix color toward cyan for derivative display
+  return hex; // simplified: just return same color slightly lighter via opacity in stroke
+}
+
+function drawGrid(){
+  const cx=canvas.width/2, cy=canvas.height/2;
+  const xMin=fromCanvas(0,0)[0], xMax=fromCanvas(canvas.width,0)[0];
+  const yMin=fromCanvas(0,canvas.height)[1], yMax=fromCanvas(0,0)[1];
+
+  // Determine step size based on scale
+  let step=1;
+  if(scale<20) step=2;
+  if(scale<10) step=5;
+  if(scale>150) step=0.5;
+  if(scale>300) step=0.25;
+
+  ctx.strokeStyle='rgba(255,255,255,.06)';
+  ctx.lineWidth=1;
+  const x0=Math.floor(xMin/step)*step;
+  for(let gx=x0;gx<=xMax;gx+=step){
+    const [px]=toCanvas(gx,0);
+    ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,canvas.height);ctx.stroke();
+  }
+  const y0=Math.floor(yMin/step)*step;
+  for(let gy=y0;gy<=yMax;gy+=step){
+    const [,py]=toCanvas(0,gy);
+    ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(canvas.width,py);ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1.5;
+  const [axX]=toCanvas(0,0); const [,axY]=toCanvas(0,0);
+  ctx.beginPath();ctx.moveTo(axX,0);ctx.lineTo(axX,canvas.height);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,axY);ctx.lineTo(canvas.width,axY);ctx.stroke();
+
+  // Labels
+  ctx.fillStyle='rgba(255,255,255,.35)';
+  ctx.font=`${Math.max(9,Math.min(12,scale*0.22))}px monospace`;
+  ctx.textAlign='center';
+  for(let gx=x0;gx<=xMax;gx+=step){
+    if(Math.abs(gx)<step*.01) continue;
+    const [px]=toCanvas(gx,0);
+    const labelY=Math.min(Math.max(axY+14,14),canvas.height-4);
+    ctx.fillText(Number(gx.toFixed(4)),px,labelY);
+  }
+  ctx.textAlign='right';
+  for(let gy=y0;gy<=yMax;gy+=step){
+    if(Math.abs(gy)<step*.01) continue;
+    const [,py]=toCanvas(0,gy);
+    const labelX=Math.min(Math.max(axX-4,4),canvas.width-4);
+    ctx.fillText(Number(gy.toFixed(4)),labelX,py+4);
+  }
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='13px sans-serif';
+  ctx.textAlign='right'; ctx.fillText('x',canvas.width-4,axY-6);
+  ctx.textAlign='center'; ctx.fillText('y',axX+14,14);
+}
+
+function drawCurve(fn, color, lw, dash=[]){
+  const steps=canvas.width*1.5;
+  const xMin=fromCanvas(0,0)[0], xMax=fromCanvas(canvas.width,0)[0];
+  ctx.strokeStyle=color;ctx.lineWidth=lw;
+  ctx.shadowColor=color;ctx.shadowBlur=8;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  let started=false, prevY=null;
+  for(let i=0;i<=steps;i++){
+    const x=xMin+(xMax-xMin)*i/steps;
+    const y=fn(x);
+    if(isNaN(y)||!isFinite(y)||Math.abs(y-viewY)>canvas.height/scale*2){
+      started=false;prevY=null;continue;
+    }
+    // discontinuity jump detection
+    if(prevY!==null && Math.abs(y-prevY)>canvas.height/scale) { started=false; }
+    const [px,py]=toCanvas(x,y);
+    if(!started){ctx.moveTo(px,py);started=true;}
+    else ctx.lineTo(px,py);
+    prevY=y;
+  }
+  ctx.stroke();
+  ctx.shadowBlur=0;ctx.setLineDash([]);
+}
+
+function drawTangent(fn){
+  const x0=currentX, y0=fn.fn(x0), m=fn.dfn(x0);
+  if(isNaN(y0)||isNaN(m)||!isFinite(m)) return;
+  const xMin=fromCanvas(0,0)[0], xMax=fromCanvas(canvas.width,0)[0];
+  const span=(xMax-xMin)*0.4;
+  const x1=x0-span, y1=m*(x1-x0)+y0;
+  const x2=x0+span, y2=m*(x2-x0)+y0;
+  const [p1x,p1y]=toCanvas(x1,y1);
+  const [p2x,p2y]=toCanvas(x2,y2);
+  ctx.strokeStyle='#ec4899';ctx.lineWidth=1.8;ctx.setLineDash([7,4]);
+  ctx.beginPath();ctx.moveTo(p1x,p1y);ctx.lineTo(p2x,p2y);ctx.stroke();
+  ctx.setLineDash([]);
+  // slope label
+  const [lx,ly]=toCanvas(x0+0.15*(xMax-xMin)*0.1, y0);
+  ctx.fillStyle='#ec4899';ctx.font='bold 10px monospace';
+  ctx.textAlign='left';
+  ctx.fillText(`m=${m.toFixed(2)}`,lx+6,ly-6);
+}
+
+function drawIntegral(fn){
+  const a=0, b=currentX;
+  if(Math.abs(b-a)<0.01)return;
+  const steps=300;
+  const [ax,ay]=toCanvas(a,0);
+  ctx.beginPath();ctx.moveTo(ax,ay);
+  for(let i=0;i<=steps;i++){
+    const x=a+(b-a)*i/steps;
+    const y=fn.fn(x);
+    if(isNaN(y)||Math.abs(y-viewY)>canvas.height/scale*2)continue;
+    const [px,py]=toCanvas(x,y);ctx.lineTo(px,py);
+  }
+  const [bx,by]=toCanvas(b,0);ctx.lineTo(bx,by);ctx.closePath();
+  ctx.fillStyle=fn.color+'28';ctx.fill();
+  ctx.strokeStyle=fn.color+'55';ctx.lineWidth=1.5;ctx.stroke();
+}
+
+function drawRiemann(fn){
+  const a=0, b=currentX;
+  if(Math.abs(b-a)<0.01)return;
+  const dx=(b-a)/nRect;
+  for(let i=0;i<nRect;i++){
+    const xi=a+(i+.5)*dx, y=fn.fn(xi);
+    if(isNaN(y)||Math.abs(y-viewY)>canvas.height/scale*2)continue;
+    const [x1c,y1c]=toCanvas(a+i*dx, Math.max(y,0));
+    const [x2c,y0c]=toCanvas(a+(i+1)*dx, 0);
+    const w=x2c-x1c;
+    if(y>=0){
+      ctx.fillStyle='rgba(132,204,22,.28)';ctx.strokeStyle='rgba(132,204,22,.7)';
+      ctx.fillRect(x1c,y1c,w,y0c-y1c);ctx.lineWidth=1;ctx.strokeRect(x1c,y1c,w,y0c-y1c);
+    } else {
+      const [,y1cn]=toCanvas(a+i*dx,y);
+      ctx.fillStyle='rgba(239,68,68,.22)';ctx.strokeStyle='rgba(239,68,68,.6)';
+      ctx.fillRect(x1c,y0c,w,y1cn-y0c);ctx.lineWidth=1;ctx.strokeRect(x1c,y0c,w,y1cn-y0c);
+    }
+  }
+}
+
+function drawPoint(fn){
+  const x=currentX, y=fn.fn(x);
+  if(isNaN(y)||!isFinite(y)) return;
+  const [px,py]=toCanvas(x,y);
+  if(px<0||px>canvas.width||py<0||py>canvas.height) return;
+  ctx.shadowColor=fn.color;ctx.shadowBlur=18;
+  ctx.fillStyle=fn.color;
+  ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+}
+
+// ════════════════════════════════════════════════
+//  ZOOM / PAN
+// ════════════════════════════════════════════════
+function initZoomPan(){
+  const wrap=document.getElementById('graph-wrap');
+
+  // Wheel zoom
+  wrap.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const [mx,my]=fromCanvas(e.offsetX, e.offsetY);
+    const factor=e.deltaY<0?1.12:0.89;
+    scale=Math.max(SCALE_MIN,Math.min(SCALE_MAX,scale*factor));
+    // Zoom toward mouse point
+    viewX=mx-(mx-viewX)/factor;
+    viewY=my-(my-viewY)/factor;
+    drawGraph();
+    updateCoord();
+  },{passive:false});
+
+  // Drag pan
+  wrap.addEventListener('mousedown',e=>{
+    isDragging=true;
+    dragStart={x:e.clientX,y:e.clientY};
+    viewAtDrag={x:viewX,y:viewY};
+    wrap.style.cursor='grabbing';
+  });
+  window.addEventListener('mousemove',e=>{
+    // Always update cursor readout when over canvas
+    const wr=wrap.getBoundingClientRect();
+    const ox=e.clientX-wr.left, oy=e.clientY-wr.top;
+    if(ox>=0&&ox<=wr.width&&oy>=0&&oy<=wr.height){
+      const [mx,my]=fromCanvas(ox,oy);
+      mouseMathX=mx; mouseMathY=my;
+      updateCoord();
+    }
+    if(!isDragging)return;
+    const dx=e.clientX-dragStart.x;
+    const dy=e.clientY-dragStart.y;
+    // Only pan if moved more than 4px
+    if(Math.abs(dx)>4||Math.abs(dy)>4){
+      viewX=viewAtDrag.x - dx/scale;
+      viewY=viewAtDrag.y + dy/scale;
+      drawGraph();
+    }
+  });
+  window.addEventListener('mouseup',e=>{
+    if(isDragging){
+      const dx=e.clientX-dragStart.x;
+      const dy=e.clientY-dragStart.y;
+      // If barely moved, treat as click → update x
+      if(Math.abs(dx)<5&&Math.abs(dy)<5){
+        const wr=wrap.getBoundingClientRect();
+        const ox=e.clientX-wr.left, oy=e.clientY-wr.top;
+        if(ox>=0&&ox<=wr.width){
+          const [mx]=fromCanvas(ox,oy);
+          currentX=Math.max(-20,Math.min(20,mx));
+          document.getElementById('x-slider').value=Math.max(-10,Math.min(10,currentX));
+          document.getElementById('x-label').textContent=currentX.toFixed(2);
+          updateInfo();
+          drawGraph();
+        }
+      }
+    }
+    isDragging=false;
+    wrap.style.cursor='crosshair';
+  });
+
+  // Touch pan
+  let lastTouch=null;
+  wrap.addEventListener('touchstart',e=>{
+    if(e.touches.length===1) lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY,vx:viewX,vy:viewY};
+  },{passive:true});
+  wrap.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    if(e.touches.length===1&&lastTouch){
+      const dx=e.touches[0].clientX-lastTouch.x;
+      const dy=e.touches[0].clientY-lastTouch.y;
+      viewX=lastTouch.vx-dx/scale;
+      viewY=lastTouch.vy+dy/scale;
+      drawGraph();
+    }
+  },{passive:false});
+
+  // x-slider
+  document.getElementById('x-slider').addEventListener('input',e=>{
+    currentX=parseFloat(e.target.value);
+    document.getElementById('x-label').textContent=currentX.toFixed(2);
+    updateInfo();drawGraph();
+  });
+
+  // Zoom buttons
+  document.getElementById('btn-zoom-in').addEventListener('click',()=>{ zoomCenter(1.25); });
+  document.getElementById('btn-zoom-out').addEventListener('click',()=>{ zoomCenter(0.8); });
+  document.getElementById('btn-reset-view').addEventListener('click',()=>{
+    viewX=0;viewY=0;scale=55;drawGraph();
+  });
+  document.getElementById('btn-clear-all').addEventListener('click',()=>{
+    activeFns.clear();
+    activeFns.add(FUNCTIONS[0].id);
+    document.querySelectorAll('.fn-card').forEach(c=>{
+      c.classList.toggle('active-fn',activeFns.has(c.dataset.id));
+    });
+    updateLegend();updateInfo();drawGraph();
+  });
+
+  // Resize
+  const ro=new ResizeObserver(()=>{resizeCanvas();drawGraph();});
+  ro.observe(wrap);
+}
+
+function zoomCenter(factor){
+  scale=Math.max(SCALE_MIN,Math.min(SCALE_MAX,scale*factor));
+  drawGraph();
+}
+
+function updateCoord(){
+  const fns=FUNCTIONS.filter(f=>activeFns.has(f.id));
+  let yStr='—';
+  if(fns.length>0){
+    const y=fns[0].fn(mouseMathX);
+    yStr=isNaN(y)?'—':y.toFixed(3);
+  }
+  document.getElementById('coord-readout').textContent=
+    `x: ${mouseMathX.toFixed(3)}  |  y: ${yStr}`;
+}
+
+// ════════════════════════════════════════════════
+//  TOGGLES
+// ════════════════════════════════════════════════
+function initToggles(){
+  const T=(id,get,set)=>{
+    document.getElementById(id).addEventListener('click',function(){
+      set(!get());
+      this.classList.toggle('on',get());
+      this.classList.toggle('off',!get());
+      if(id==='toggle-rie') document.querySelector('[data-btm="riemann"]').click();
+      updateInfo();drawGraph();
+    });
+  };
+  T('toggle-fn',()=>showFn,v=>showFn=v);
+  T('toggle-der',()=>showDer,v=>showDer=v);
+  T('toggle-int',()=>showInt,v=>showInt=v);
+  T('toggle-tan',()=>showTan,v=>showTan=v);
+  T('toggle-rie',()=>showRie,v=>showRie=v);
+
+  document.getElementById('n-slider').addEventListener('input',e=>{
+    nRect=parseInt(e.target.value);
+    document.getElementById('n-value').textContent=nRect;
+    updateInfo();drawGraph();
+  });
+  document.getElementById('btn-animate').addEventListener('click',()=>{
+    if(riemannAnimating)return;
+    riemannAnimating=true;
+    let n=2;
+    const step=()=>{
+      nRect=n; document.getElementById('n-slider').value=n;
+      document.getElementById('n-value').textContent=n;
+      updateInfo();drawGraph();
+      if(n<80){n=Math.min(n+1,80);setTimeout(step,45);}
+      else riemannAnimating=false;
+    };
+    step();
+  });
+}
+
+// ════════════════════════════════════════════════
+//  ANATOMY
+// ════════════════════════════════════════════════
+function buildAnatomy(){
+  const grid=document.getElementById('anatomy-grid');
+  ANATOMY.forEach(item=>{
+    const card=document.createElement('div');
+    card.className='anatomy-card';
+    const partsHTML=item.parts.map(p=>
+      p.tip?`<span class="part" style="color:${p.c};background:${p.c}18;">${p.t}<span class="tooltip">${p.tip}</span></span>`
+            :`<span style="color:${p.c};font-size:1.4rem;">${p.t}</span>`
+    ).join('');
+    const notesHTML=item.notes.map(n=>
+      `<div class="legend-item-anat" style="border-color:${n.c}">
+        <div class="legend-dot2" style="background:${n.c}"></div>
+        <div><strong style="color:${n.c};display:block;margin-bottom:.2rem;font-size:.8rem;">${n.n}</strong><span style="font-size:.8rem;">${n.d}</span></div>
+      </div>`
+    ).join('');
+    card.innerHTML=`
+      <div class="anatomy-title">${item.title}</div>
+      <div class="anatomy-expr">${partsHTML}</div>
+      <div style="font-size:.78rem;color:var(--text-dim);font-style:italic;margin-bottom:.9rem;">${item.example}</div>
+      <div class="parts-legend">${notesHTML}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  RULES
+// ════════════════════════════════════════════════
+function buildRules(){
+  [['deriv-rules',DERIV_RULES,'var(--purple-light)','var(--cyan)'],
+   ['integ-rules',INTEG_RULES,'var(--amber)','var(--amber)']].forEach(([id,rules,nc,fc])=>{
+    const g=document.getElementById(id);
+    rules.forEach(r=>{
+      const c=document.createElement('div');c.className='rule-card';
+      c.innerHTML=`<div class="rule-name" style="color:${nc}">${r.name}</div>
+        <div class="rule-formula" style="color:${fc}">${r.formula}</div>
+        <div class="rule-example">${r.example}</div>`;
+      g.appendChild(c);
+    });
+  });
+}
+
+// ════════════════════════════════════════════════
+//  CHALLENGE
+// ════════════════════════════════════════════════
+function initChallenge(){
+  shuffledQ=[...QUESTIONS].sort(()=>Math.random()-.5);
+  qIndex=0;challengeScore=0;answered=false;
+  loadQuestion();
+  document.getElementById('btn-next').addEventListener('click',nextQuestion);
+  document.getElementById('btn-restart').addEventListener('click',restartChallenge);
+}
+function loadQuestion(){
+  if(qIndex>=shuffledQ.length){showResult();return;}
+  const q=shuffledQ[qIndex];answered=false;
+  document.getElementById('btn-next').style.display='none';
+  document.getElementById('feedback-msg').className='feedback-msg';
+  document.getElementById('q-num').textContent=`Pregunta ${qIndex+1}`;
+  document.getElementById('q-counter').textContent=`Pregunta ${qIndex+1} / ${shuffledQ.length}`;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('q-visual').textContent=q.vis;
+  document.getElementById('progress-bar').style.width=(qIndex/shuffledQ.length*100)+'%';
+  const grid=document.getElementById('options-grid');grid.innerHTML='';
+  q.opts.forEach((text,i)=>{
+    const btn=document.createElement('button');btn.className='option-btn';btn.textContent=text;
+    btn.addEventListener('click',()=>checkAnswer(i,q));
+    grid.appendChild(btn);
+  });
+}
+function checkAnswer(chosen,q){
+  if(answered)return;answered=true;
+  const btns=document.querySelectorAll('.option-btn');
+  btns.forEach((b,i)=>{b.disabled=true;if(i===q.ans)b.classList.add('correct');else if(i===chosen)b.classList.add('wrong');});
+  const fb=document.getElementById('feedback-msg');
+  if(chosen===q.ans){
+    challengeScore+=10;score+=10;
+    document.getElementById('score-val').textContent=score;
+    document.getElementById('challenge-score').textContent=challengeScore;
+    fb.textContent='✅ ¡Correcto! '+q.explain;fb.className='feedback-msg show ok';
+  } else {
+    fb.textContent='❌ '+q.explain;fb.className='feedback-msg show err';
+  }
+  document.getElementById('btn-next').style.display='block';
+}
+function nextQuestion(){qIndex++;if(qIndex>=shuffledQ.length)showResult();else loadQuestion();}
+function showResult(){
+  document.getElementById('question-card').style.display='none';
+  const rs=document.getElementById('result-screen');rs.classList.add('show');
+  const pct=challengeScore/(shuffledQ.length*10);
+  let emoji='💪',msg='¡No te rindas! El cálculo se aprende con práctica.';
+  if(pct>=.9){emoji='🏆';msg='¡Maestro del Cálculo! Resultados extraordinarios.';}
+  else if(pct>=.7){emoji='🌟';msg='¡Excelente! Tienes gran intuición matemática.';}
+  else if(pct>=.5){emoji='👍';msg='Buen inicio. Sigue explorando el CalcuVerso.';}
+  document.getElementById('result-emoji').textContent=emoji;
+  document.getElementById('result-score-val').textContent=`${challengeScore} / ${shuffledQ.length*10} pts`;
+  document.getElementById('result-msg').textContent=msg;
+  document.getElementById('progress-bar').style.width='100%';
+}
+function restartChallenge(){
+  shuffledQ=[...QUESTIONS].sort(()=>Math.random()-.5);
+  qIndex=0;challengeScore=0;answered=false;
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('question-card').style.display='block';
+  document.getElementById('challenge-score').textContent='0';
+  loadQuestion();
+}
+
+// ════════════════════════════════════════════════
+//  CURSOR TOOLTIP — encontrar curva más cercana
+// ════════════════════════════════════════════════
+function updateCursorTooltip(mx, my){
+  // mx, my en coords de píxeles del wrap
+  const wrap=document.getElementById('graph-wrap');
+  const tooltip=document.getElementById('cursor-tooltip');
+  if(!cursorActive){ tooltip.classList.remove('show'); return; }
+  const [mathX, mathY] = fromCanvas(mx, my);
+  // Recolectar todas las curvas graficadas
+  const candidates=[];
+  if(showFn) FUNCTIONS.filter(f=>activeFns.has(f.id)).forEach(fn=>{
+    candidates.push({name:fn.name, expr:fn.expr, fn:fn.fn, color:fn.color});
+  });
+  userEquations.filter(u=>u.mode==='explicit').forEach(u=>{
+    candidates.push({name:`y = ${u.expr}`, expr:`y = ${u.expr}`, fn:u.fn, color:u.color});
+  });
+  if(candidates.length===0){ tooltip.classList.remove('show'); return; }
+  // Encontrar la curva con y más cercana al cursor
+  let best=null, bestDist=Infinity;
+  candidates.forEach(c=>{
+    const y=c.fn(mathX);
+    if(!isFinite(y)||isNaN(y)) return;
+    const [,py]=toCanvas(mathX, y);
+    const d=Math.abs(py-my);
+    if(d<bestDist){ bestDist=d; best={...c, yVal:y}; }
+  });
+  // Solo mostrar si está suficientemente cerca (40 px)
+  if(!best || bestDist>40){ tooltip.classList.remove('show'); return; }
+  document.getElementById('ct-name').textContent=best.expr;
+  document.getElementById('ct-name').style.color=best.color;
+  document.getElementById('ct-x').textContent=mathX.toFixed(3);
+  document.getElementById('ct-y').textContent=best.yVal.toFixed(3);
+  tooltip.style.borderColor=best.color;
+  // Posicionar — proyectar a la curva
+  const [px,py]=toCanvas(mathX, best.yVal);
+  tooltip.style.left=(px+12)+'px';
+  tooltip.style.top=py+'px';
+  tooltip.classList.add('show');
+}
+
+// Hook mousemove en el graph-wrap para tooltip
+(function attachCursorTooltip(){
+  const wrap=document.getElementById('graph-wrap');
+  wrap.addEventListener('mouseenter',()=>{ cursorActive=true; });
+  wrap.addEventListener('mouseleave',()=>{ cursorActive=false; document.getElementById('cursor-tooltip').classList.remove('show'); });
+  wrap.addEventListener('mousemove', e=>{
+    const r=wrap.getBoundingClientRect();
+    updateCursorTooltip(e.clientX-r.left, e.clientY-r.top);
+  });
+})();
+
+// ════════════════════════════════════════════════
+//  USER EQUATIONS — input & render
+// ════════════════════════════════════════════════
+function initUserEquations(){
+  const input=document.getElementById('user-eq-input');
+  const btn=document.getElementById('btn-add-eq');
+  const errBox=document.getElementById('eq-error');
+  const prefix=document.getElementById('eq-prefix');
+
+  // Mode toggle
+  document.querySelectorAll('.eq-mode-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.eq-mode-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      userEqMode=b.dataset.mode;
+      prefix.textContent = userEqMode==='explicit' ? 'y =' : 'F(x,y) =';
+      input.placeholder = userEqMode==='explicit' ? 'x^2 + 2*x - 1' : 'x^2 + y^2 - 25';
+    });
+  });
+
+  function addEq(){
+    const expr=input.value.trim();
+    if(!expr){ return; }
+    errBox.classList.remove('show');
+    try {
+      if(userEqMode==='explicit'){
+        const {node, fn}=parseToFunction(expr);
+        const color=USER_COLORS[(nextUserEqId-1)%USER_COLORS.length];
+        userEquations.push({id:nextUserEqId++, mode:'explicit', expr, color, fn, node});
+      } else {
+        // Implicit: F(x,y) = 0. Si tiene '=', mover el lado derecho restando.
+        let lhs=expr, rhs='0';
+        if(expr.includes('=')){
+          [lhs,rhs]=expr.split('=').map(s=>s.trim());
+        }
+        const fullExpr=`(${lhs}) - (${rhs})`;
+        const {fn:fn2}=parseToFunctionXY(fullExpr);
+        const color=USER_COLORS[(nextUserEqId-1)%USER_COLORS.length];
+        userEquations.push({id:nextUserEqId++, mode:'implicit', expr:lhs+' = '+rhs, color, fn:fn2});
+      }
+      input.value='';
+      renderUserEqList();
+      updateLegend();
+      drawGraph();
+    } catch(err){
+      errBox.textContent='⚠ '+err.message;
+      errBox.classList.add('show');
+    }
+  }
+  btn.addEventListener('click', addEq);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') addEq(); });
+}
+
+function renderUserEqList(){
+  const list=document.getElementById('user-eq-list');
+  list.innerHTML='';
+  userEquations.forEach(ueq=>{
+    const div=document.createElement('div');
+    div.className='user-eq-item';
+    div.style.borderLeftColor=ueq.color;
+    const label = ueq.mode==='explicit' ? `y = ${ueq.expr}` : `${ueq.expr} = 0`;
+    div.innerHTML=`<div class="color-dot" style="background:${ueq.color};width:12px;height:12px;"></div>
+      <span title="${label}">${label}</span>
+      <button title="Eliminar" data-id="${ueq.id}">✕</button>`;
+    div.querySelector('button').addEventListener('click', e=>{
+      const id=parseInt(e.target.dataset.id);
+      userEquations=userEquations.filter(u=>u.id!==id);
+      renderUserEqList(); updateLegend(); drawGraph();
+    });
+    list.appendChild(div);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  APRENDE — Curso
+// ════════════════════════════════════════════════
+let currentLesson=0;
+function initCourse(){
+  const toc=document.getElementById('toc-container');
+  COURSE.forEach((lesson,idx)=>{
+    const item=document.createElement('div');
+    item.className='toc-item'+(idx===0?' active':'');
+    item.innerHTML=`<span class="toc-num">${lesson.num}</span> ${lesson.title}`;
+    item.addEventListener('click',()=>loadLesson(idx));
+    toc.appendChild(item);
+  });
+  renderAllLessons();
+  loadLesson(0);
+}
+function renderAllLessons(){
+  const container=document.getElementById('course-content');
+  container.innerHTML='';
+  COURSE.forEach((lesson,idx)=>{
+    const div=document.createElement('div');
+    div.className='lesson'+(idx===0?' active':'');
+    div.dataset.idx=idx;
+    let blocksHTML='';
+    lesson.blocks.forEach(b=>{
+      blocksHTML+=`<div class="lesson-block ${b.type}">
+        <h3>${b.title}</h3>${b.html}</div>`;
+    });
+    div.innerHTML=`<h1>${lesson.num}. ${lesson.title}</h1>
+      <div class="lesson-subtitle">Lección del curso autosuficiente de cálculo</div>
+      ${blocksHTML}
+      <div class="lesson-nav">
+        <button class="prev-lesson" ${idx===0?'disabled':''}>← Anterior</button>
+        <button class="next-lesson" ${idx===COURSE.length-1?'disabled':''}>Siguiente →</button>
+      </div>`;
+    container.appendChild(div);
+    div.querySelector('.prev-lesson').addEventListener('click',()=>loadLesson(idx-1));
+    div.querySelector('.next-lesson').addEventListener('click',()=>loadLesson(idx+1));
+  });
+  // Render KaTeX en displays
+  setTimeout(()=>{ renderAllKatex(container); }, 50);
+}
+function loadLesson(idx){
+  if(idx<0||idx>=COURSE.length) return;
+  currentLesson=idx;
+  document.querySelectorAll('.toc-item').forEach((e,i)=>e.classList.toggle('active',i===idx));
+  document.querySelectorAll('.lesson').forEach((e,i)=>e.classList.toggle('active',i===idx));
+  document.getElementById('course-content').scrollTop=0;
+}
+function renderAllKatex(container){
+  if(typeof katex==='undefined'){ setTimeout(()=>renderAllKatex(container), 200); return; }
+  container.querySelectorAll('.math-display').forEach(el=>{
+    if(el.dataset.rendered) return;
+    const text=el.textContent.trim();
+    // Detectar formato $$...$$
+    const m=text.match(/^\$\$(.+)\$\$$/s);
+    if(m){
+      try { el.innerHTML = katex.renderToString(m[1], {displayMode:true, throwOnError:false}); el.dataset.rendered='1'; }
+      catch(e){}
+    }
+  });
+  // Inline $...$ en p
+  container.querySelectorAll('p').forEach(p=>{
+    if(p.dataset.inlineRendered) return;
+    p.innerHTML = p.innerHTML.replace(/\$([^$\n]+)\$/g, (_,tex)=>{
+      try { return katex.renderToString(tex, {displayMode:false, throwOnError:false}); }
+      catch(e){ return '$'+tex+'$'; }
+    });
+    p.dataset.inlineRendered='1';
+  });
+}
+
+// ════════════════════════════════════════════════
+//  RESOLVER — UI handlers
+// ════════════════════════════════════════════════
+function initResolver(){
+  const typeSel=document.getElementById('solver-type');
+  const extra=document.getElementById('solver-extra');
+  const fnInput=document.getElementById('solver-fn');
+  const goBtn=document.getElementById('solver-go');
+  const examplesList=document.getElementById('solver-examples-list');
+
+  // Update extra inputs based on type
+  function updateExtraInputs(){
+    const type=typeSel.value;
+    let html='';
+    if(['evaluate','limit','limit-lateral','continuity','tangent-line'].includes(type)){
+      html=`<label>Punto x = a</label><input type="text" class="solver-input" id="solver-x" placeholder="2 o pi/2">`;
+    } else if(['integral-def','area','tfc'].includes(type)){
+      html=`<label>Límite inferior a</label><input type="text" class="solver-input" id="solver-a" placeholder="0">
+            <label>Límite superior b</label><input type="text" class="solver-input" id="solver-b" placeholder="2">`;
+    } else if(type==='compose'){
+      html=`<label>Función interior g(x)</label><input type="text" class="solver-input" id="solver-g" placeholder="x+1">`;
+    } else if(type==='euler'){
+      html=`<label>x inicial</label><input type="text" class="solver-input" id="solver-x" placeholder="0">
+            <label>x final</label><input type="text" class="solver-input" id="solver-b" placeholder="1">
+            <label>y(x inicial) =</label><input type="text" class="solver-input" id="solver-y0" placeholder="1">`;
+    }
+    extra.innerHTML=html;
+    renderExamples();
+  }
+  function renderExamples(){
+    const type=typeSel.value;
+    const exs=SOLVER_EXAMPLES[type]||[];
+    examplesList.innerHTML='';
+    exs.forEach(ex=>{
+      const chip=document.createElement('span');
+      chip.className='solver-example-chip';
+      let label='';
+      if(ex.b !== undefined) label=`${ex.fn}, [${ex.x}, ${ex.b}]`;
+      else if(ex.x !== undefined) label=`${ex.fn} @ x=${ex.x}`;
+      else if(ex.g) label=`f=${ex.fn}, g=${ex.g}`;
+      else label=ex.fn;
+      chip.textContent=label;
+      chip.addEventListener('click',()=>{
+        fnInput.value=ex.fn;
+        if(ex.x!==undefined){ const e=document.getElementById('solver-x'); if(e) e.value=ex.x; }
+        if(ex.b!==undefined){ const e=document.getElementById('solver-b'); if(e) e.value=ex.b; }
+        if(ex.g){ const e=document.getElementById('solver-g'); if(e) e.value=ex.g; }
+        if(ex.y0){ const e=document.getElementById('solver-y0'); if(e) e.value=ex.y0; }
+      });
+      examplesList.appendChild(chip);
+    });
+  }
+  typeSel.addEventListener('change', updateExtraInputs);
+  updateExtraInputs();
+
+  goBtn.addEventListener('click', runSolver);
+  fnInput.addEventListener('keydown', e=>{ if(e.key==='Enter') runSolver(); });
+}
+
+function runSolver(){
+  const type=document.getElementById('solver-type').value;
+  const fnStr=document.getElementById('solver-fn').value.trim();
+  const out=document.getElementById('solver-output');
+  if(!fnStr){
+    out.innerHTML='<div class="solver-output-empty"><div class="solver-output-empty-icon">⚠</div><p>Ingresa una función primero.</p></div>';
+    return;
+  }
+  const xEl=document.getElementById('solver-x');
+  const bEl=document.getElementById('solver-b');
+  const gEl=document.getElementById('solver-g');
+  const y0El=document.getElementById('solver-y0');
+  const xv=xEl?xEl.value.trim():'';
+  const bv=bEl?bEl.value.trim():'';
+  const gv=gEl?gEl.value.trim():'';
+  const y0v=y0El?y0El.value.trim():'';
+
+  let result;
+  try {
+    switch(type){
+      case 'evaluate':       result=Solvers.evaluate(fnStr, xv||'0'); break;
+      case 'domain':         result=Solvers.domain(fnStr); break;
+      case 'parity':         result=Solvers.parity(fnStr); break;
+      case 'compose':        result=Solvers.compose(fnStr, gv||'x'); break;
+      case 'limit':          result=Solvers.limit(fnStr, xv||'0'); break;
+      case 'limit-inf':      result=Solvers.limitInf(fnStr); break;
+      case 'limit-lateral':  result=Solvers.limitLateral(fnStr, xv||'0'); break;
+      case 'continuity':     result=Solvers.continuity(fnStr, xv||'0'); break;
+      case 'derivative':     result=Solvers.derivative(fnStr); break;
+      case 'derivative-def': result=Solvers.derivativeDef(fnStr); break;
+      case 'derivative-2':   result=Solvers.derivative2(fnStr); break;
+      case 'tangent-line':   result=Solvers.tangentLine(fnStr, xv||'0'); break;
+      case 'extrema':        result=Solvers.extrema(fnStr); break;
+      case 'integral':       result=Solvers.integral(fnStr); break;
+      case 'integral-def':
+      case 'area':           result=Solvers.integralDef(fnStr, xv||'0', bv||'1'); break;
+      case 'tfc':            result=Solvers.tfc(fnStr, xv||'0', bv||'1'); break;
+      case 'ode-separable':  result=Solvers.odeSeparable(fnStr); break;
+      case 'euler':          result=Solvers.euler(fnStr, xv||'0', bv||'1', y0v||'1'); break;
+    }
+  } catch(err){
+    out.innerHTML=`<div class="solver-output-empty"><div class="solver-output-empty-icon">⚠</div><p>Error: ${err.message}</p><p style="margin-top:.5rem;font-size:.8rem;">Revisa la sintaxis de tu función.</p></div>`;
+    return;
+  }
+  if(!result){
+    out.innerHTML='<div class="solver-output-empty">No se pudo resolver.</div>';
+    return;
+  }
+  renderSolverOutput(result, type, fnStr);
+}
+
+function renderSolverOutput(result, type, fnStr){
+  const out=document.getElementById('solver-output');
+  const typeLabels={
+    'evaluate':'Evaluación de función','domain':'Análisis de dominio','parity':'Análisis de paridad',
+    'compose':'Composición de funciones','limit':'Cálculo de límite','limit-inf':'Límite al infinito',
+    'limit-lateral':'Límites laterales','continuity':'Análisis de continuidad',
+    'derivative':'Derivada','derivative-def':'Derivada por definición','derivative-2':'Segunda derivada',
+    'tangent-line':'Recta tangente','extrema':'Máximos y mínimos',
+    'integral':'Integral indefinida','integral-def':'Integral definida','area':'Área bajo la curva',
+    'tfc':'Teorema Fundamental del Cálculo','ode-separable':'EDO separable','euler':'Método de Euler'
+  };
+  let html=`<div class="problem-header">
+    <div class="problem-header-label">📝 ${typeLabels[type]||'Problema'}</div>
+    <div class="math-display">${katexRender('f(x) = '+fnStr.replace(/\*/g,'\\cdot ').replace(/\^/g,'^'))}</div>
+  </div>`;
+  result.steps.forEach((step,i)=>{
+    html+=`<div class="step-card">
+      <div class="step-card-head">
+        <div class="step-num">${i+1}</div>
+        <div class="step-title">${step.title}</div>
+      </div>
+      ${step.math?`<div class="step-math">${katexRender(step.math)}</div>`:''}
+      ${step.explain?`<div class="step-explain">${step.explain}</div>`:''}
+    </div>`;
+  });
+  if(result.finalAnswer){
+    // Detectar si finalAnswer contiene LaTeX (contiene \ o ^{)
+    const isLatex = /\\|_{|\^{/.test(result.finalAnswer);
+    html+=`<div class="final-answer">
+      <div class="final-answer-label">✓ Resultado final</div>
+      <div class="math-display">${isLatex?katexRender(result.finalAnswer):result.finalAnswer}</div>
+    </div>`;
+  }
+  out.innerHTML=html;
+}
+
+// ════════════════════════════════════════════════
+//  Inicializar nuevas funciones después del boot principal
+// ════════════════════════════════════════════════
+function initNewFeatures(){
+  initUserEquations();
+  // Esperar que katex cargue antes de iniciar curso/resolver
+  const tryInit=()=>{
+    if(typeof katex !== 'undefined'){
+      initCourse();
+      initResolver();
+    } else {
+      setTimeout(tryInit, 150);
+    }
+  };
+  tryInit();
+}
+
+// Boot
+updateLegend();
+updateInfo();
+// Init nuevas funciones cuando el usuario entra al app (después del splash)
+const origStart=document.getElementById('btn-start');
+if(origStart){
+  origStart.addEventListener('click',()=>{ setTimeout(initNewFeatures, 100); });
+}
+// También por si ya está visible
+if(document.getElementById('app').classList.contains('visible')){
+  initNewFeatures();
+}
+</script>
+</body>
+</html>
